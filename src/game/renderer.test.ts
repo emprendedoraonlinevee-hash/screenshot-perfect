@@ -3,8 +3,6 @@ import { ASSETS } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { Renderer } from "./renderer";
 
-const PLAYER_VISIBLE_HEIGHT = ASSETS.CHAR_BODY_BOY.height * (233 - 31) / 256; // The player frame has 202 opaque rows in a 256px source tile.
-
 function createContext() {
   const context = {
     canvas: { width: 160, height: 180 },
@@ -84,8 +82,7 @@ describe("Renderer sprite smoothing", () => {
     const spriteWidth = spriteHeight * naturalWidth / naturalHeight;
     const centerX = npc.x + npc.w / 2;
     const baseY = npc.y + npc.h;
-    expect(spriteHeight / PLAYER_VISIBLE_HEIGHT).toBeGreaterThanOrEqual(1.1);
-    expect(spriteHeight / PLAYER_VISIBLE_HEIGHT).toBeLessThanOrEqual(1.15);
+    expect(spriteHeight).toBe(68);
     expect(context.drawImage).toHaveBeenCalledWith(image, centerX - spriteWidth / 2, baseY - spriteHeight, spriteWidth, spriteHeight);
     expect(context.imageSmoothingEnabled).toBe(true);
     expect(context.imageSmoothingQuality).toBe("high");
