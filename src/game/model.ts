@@ -1,4 +1,4 @@
-import type { AssetKey } from '../config/assets';
+import { footprintWidth, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
 export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'forge' | 'carpentry' | 'coop' | 'chicken' | 'cow' | 'pig' | 'feed';
 export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
@@ -238,6 +238,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   s.boardTimers = Array.isArray(s.boardTimers) ? s.boardTimers : [];
   s.boardSeq = typeof s.boardSeq === 'number' ? s.boardSeq : 0;
   if (s.quest >= 12 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
+  // Minas guardadas con la caja antigua: se ajusta a la caja actual de su tira.
+  for (const e of s.entities) if (e.asset.startsWith('MINE_')) { e.fw = footprintWidth(e.asset); e.fh = 24; }
   return s;
 }
 

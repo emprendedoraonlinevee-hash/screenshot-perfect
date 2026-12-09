@@ -1,6 +1,6 @@
 import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
 import { action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
-import { ASSETS } from '../config/assets';
+import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
 export const DEFAULT_ZOOM = 2.65;
@@ -115,7 +115,7 @@ export class GameEngine {
   click(x:number,y:number){const s=this.state;if(!s.avatar)return;
     if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried)Object.assign(this.carried,{x:test.x,y:test.y});else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
-    if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,a.width-14,24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
+    if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
     const hit=sceneEntities(s).sort((a,b)=>(b.y+b.h)-(a.y+a.h)).find(e=>x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h);
     if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}else if(hit.movable||hit.id==='stove'){note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);}else if(Math.hypot(hit.x+hit.w/2-s.player.x,hit.y+hit.h-this.state.player.y)<=50)this.interact(hit);else this.goTo(hit);this.changed();return;}
     this.target={x,y};

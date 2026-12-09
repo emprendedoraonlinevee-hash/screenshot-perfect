@@ -21,4 +21,11 @@ describe('tree sprites', () => {
       expect(ASSETS[key].width).toBe(130);
     }
   });
+  it('mine sprites rest their visible ground on the footprint base', () => {
+    for (const key of ['MINE_T1', 'MINE_T2', 'MINE_T3', 'MINE_T4'] as const) {
+      expect(ASSETS[key].baseInset).toBeGreaterThan(60);
+      expect(ASSETS[key].baseInset).toBeLessThan(70);
+      expect(ASSETS[key].footprintW).toBe(90);
+    }
+  });
 });
