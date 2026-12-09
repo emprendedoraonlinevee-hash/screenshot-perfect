@@ -1,0 +1,73 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_ZOOM, GameEngine } from './engine';
+import { initialState, sceneEntities } from './model';
+
+function createEngine(selected: ReturnType<typeof initialState>['selected'] = 'hand') {
+  const canvas = document.createElement('canvas');
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 1100,
+    bottom: 850,
+    width: 1100,
+    height: 850,
+    toJSON: () => ({}),
+  });
+  const state = initialState(0);
+  state.selected = selected;
+  const engine = new GameEngine(canvas, state, () => {}, () => {});
+  engine.resize();
+  return { engine, state };
+}
+
+function emptyScreenPoint(engine: GameEngine, state: ReturnType<typeof initialState>) {
+  const empty = [
+    { x: 1050, y: 800 },
+    { x: 50, y: 800 },
+    { x: 1050, y: 50 },
+    { x: 50, y: 50 },
+  ].find(point => !sceneEntities(state).some(entity =>
+    point.x >= entity.x && point.x <= entity.x + entity.w &&
+    point.y >= entity.y && point.y <= entity.y + entity.h,
+  ));
+  if (!empty) throw new Error('Test needs an unoccupied map point');
+  return engine.screen(empty.x, empty.y);
+}
+
+describe('GameEngine camera controls', () => {
+  it('starts at the default zoom and clamps manual zoom to the requested range', () => {
+    const { engine } = createEngine();
+    expect(engine.camera.zoom).toBe(DEFAULT_ZOOM);
+    engine.zoom(0);
+    expect(engine.camera.zoom).toBe(1.2);
+    engine.zoom(10);
+    expect(engine.camera.zoom).toBe(4.2);
+  });
+
+  it('only pans after an empty-area left drag exceeds six pixels', () => {
+    const { engine, state } = createEngine();
+    const point = emptyScreenPoint(engine, state);
+    engine.beginPointerDrag(point.x, point.y, 1);
+    engine.movePointerDrag(point.x + 6, point.y, 1, 1);
+    expect(engine.panning).toBe(false);
+    engine.endPointerDrag(1);
+    expect(engine.consumeSuppressedClick()).toBe(false);
+
+    engine.beginPointerDrag(point.x, point.y, 2);
+    engine.movePointerDrag(point.x + 7, point.y, 2, 1);
+    expect(engine.panning).toBe(true);
+    expect(engine.camera.x).toBe(7);
+    engine.endPointerDrag(2);
+    expect(engine.consumeSuppressedClick()).toBe(true);
+    expect(engine.consumeSuppressedClick()).toBe(false);
+  });
+
+  it('does not start a map pan while a non-hand item is selected', () => {
+    const { engine, state } = createEngine('axe');
+    const point = emptyScreenPoint(engine, state);
+    engine.beginPointerDrag(point.x, point.y, 1);
+    expect(engine.dragStart).toBeNull();
+  });
+});

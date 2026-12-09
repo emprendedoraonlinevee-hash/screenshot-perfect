@@ -46,10 +46,10 @@ export class Renderer {
   drawToolSprite(c:CanvasRenderingContext2D,col:ToolColumn,row:0|1,x:number,y:number,size:number,rotation=0){
     const image=this.images.get('TOOLS_SHEET');
     if(!image?.complete||!image.naturalWidth)return false;
-    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3;
+    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3,insetX=sourceW*.18,insetY=sourceH*.18;
     c.save();c.imageSmoothingEnabled=false;
-    if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,-size/2,-size/2,size,size);}
-    else c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,x,y,size,size);
+    if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW+insetX,row*sourceH+insetY,sourceW*.64,sourceH*.64,-size/2,-size/2,size,size);}
+    else c.drawImage(image,col*sourceW+insetX,row*sourceH+insetY,sourceW*.64,sourceH*.64,x,y,size,size);
     c.restore();
     return true;
   }

@@ -3,11 +3,12 @@ import { action, advanceAfterPlacement, canEdit, canPlace, consume, count, entit
 import { ASSETS } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
+export const DEFAULT_ZOOM = 2.65;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:DEFAULT_ZOOM}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; private cameraFollowOffset={x:0,y:0}; dragStart:{pointerId:number;x:number;y:number;cameraX:number;cameraY:number}|null=null; panning=false; private suppressClick=false; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   get camera(){return this.cameraState;}
-  set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:1.6};}
+  set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:DEFAULT_ZOOM};}
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
   private updateAvatarAnimation(id:string,x:number,y:number,now:number):AvatarFrame {
     const previous=this.avatarAnimation.get(id);
@@ -26,15 +27,57 @@ export class GameEngine {
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
   world(clientX:number,clientY:number){const r=this.canvas.getBoundingClientRect();const z=this.baseScale*this.camera.zoom;return{x:(clientX-r.left-this.width/2-this.camera.x)/z+this.origin.x,y:(clientY-r.top-this.height/2-this.camera.y)/z+this.origin.y};}
   screen(x:number,y:number){const z=this.baseScale*this.camera.zoom;return{x:(x-this.origin.x)*z+this.width/2+this.camera.x,y:(y-this.origin.y)*z+this.height/2+this.camera.y};}
-  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(.8,Math.min(2.6,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;}
+  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(1.2,Math.min(4.2,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;}
+  beginPointerDrag(clientX:number,clientY:number,pointerId:number){
+    this.suppressClick=false;
+    if((this.state.selected!==null&&this.state.selected!=='hand')||this.carried)return;
+    const position=this.world(clientX,clientY);
+    const occupied=sceneEntities(this.state).some(e=>position.x>=e.x&&position.x<=e.x+e.w&&position.y>=e.y&&position.y<=e.y+e.h);
+    if(occupied)return;
+    this.dragStart={pointerId,x:clientX,y:clientY,cameraX:this.camera.x,cameraY:this.camera.y};
+    this.panning=false;
+  }
+  movePointerDrag(clientX:number,clientY:number,pointerId:number,buttons:number){
+    const start=this.dragStart;
+    if(!start||start.pointerId!==pointerId||(buttons&1)===0)return;
+    const dx=clientX-start.x,dy=clientY-start.y;
+    if(!this.panning&&Math.hypot(dx,dy)>6){this.panning=true;this.target=null;}
+    if(this.panning){
+      this.camera.x=clamp(start.cameraX+dx,-this.width*.45,this.width*.45);
+      this.camera.y=clamp(start.cameraY+dy,-this.height*.45,this.height*.45);
+    }
+  }
+  endPointerDrag(pointerId:number,cancelled=false){
+    const start=this.dragStart;
+    if(!start||start.pointerId!==pointerId)return;
+    if(this.panning){
+      if(!cancelled)this.suppressClick=true;
+      if(mapSize(this.state.scene).follow){
+        const z=this.baseScale*this.camera.zoom;
+        const deltaX=this.camera.x-start.cameraX,deltaY=this.camera.y-start.cameraY;
+        const halfW=this.width/2/z,halfH=this.height/2/z;
+        const loX=Math.min(halfW,mapSize(this.state.scene).w/2),hiX=Math.max(mapSize(this.state.scene).w-halfW,mapSize(this.state.scene).w/2);
+        const loY=Math.min(halfH,mapSize(this.state.scene).h/2),hiY=Math.max(mapSize(this.state.scene).h-halfH,mapSize(this.state.scene).h/2);
+        const playerX=clamp(this.state.player.x,loX,hiX),playerY=clamp(this.state.player.y,loY,hiY);
+        const offsetX=clamp(this.cameraFollowOffset.x-deltaX/z,loX-playerX,hiX-playerX)-this.cameraFollowOffset.x;
+        const offsetY=clamp(this.cameraFollowOffset.y-deltaY/z,loY-playerY,hiY-playerY)-this.cameraFollowOffset.y;
+        this.cameraFollowOffset.x+=offsetX;this.cameraFollowOffset.y+=offsetY;
+        this.origin.x+=offsetX;this.origin.y+=offsetY;
+        this.camera.x+=offsetX*z;this.camera.y+=offsetY*z;
+      }
+    }
+    this.dragStart=null;this.panning=false;
+  }
+  consumeSuppressedClick(){const suppress=this.suppressClick;this.suppressClick=false;return suppress;}
   /** Sigue suavemente al jugador en mapas grandes y mantiene la vista dentro de los límites. */
   updateCamera(dt:number){
     const s=this.state;const m=mapSize(s.scene);
-    if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.zoom=1.6;this.camera.x=0;this.camera.y=0;}
+    if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.zoom=DEFAULT_ZOOM;this.camera.x=0;this.camera.y=0;this.cameraFollowOffset={x:0,y:0};}
+    if(this.panning)return;
     if(!m.follow){this.origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y};this.followScene=null;return;}
     const z=this.baseScale*this.camera.zoom;const halfW=this.width/2/z,halfH=this.height/2/z;
     const loX=Math.min(halfW,m.w/2),hiX=Math.max(m.w-halfW,m.w/2),loY=Math.min(halfH,m.h/2),hiY=Math.max(m.h-halfH,m.h/2);
-    const target={x:clamp(s.player.x,loX,hiX),y:clamp(s.player.y,loY,hiY)};
+    const target={x:clamp(s.player.x+this.cameraFollowOffset.x,loX,hiX),y:clamp(s.player.y+this.cameraFollowOffset.y,loY,hiY)};
     if(this.followScene!==s.scene){this.followScene=s.scene;this.origin={...target};}
     else{const k=Math.min(1,dt*6);this.origin={x:this.origin.x+(target.x-this.origin.x)*k,y:this.origin.y+(target.y-this.origin.y)*k};}
     const cx=clamp(this.origin.x-this.camera.x/z,loX,hiX),cy=clamp(this.origin.y-this.camera.y/z,loY,hiY);
