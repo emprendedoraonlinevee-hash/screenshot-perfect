@@ -5,7 +5,7 @@ import { ASSETS } from '../config/assets';
 const VIEW_CENTER = { x: 550, y: 440 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; camera={x:0,y:0,zoom:1}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; camera={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
   private updateAvatarAnimation(id:string,x:number,y:number,now:number):AvatarFrame {
     const previous=this.avatarAnimation.get(id);
@@ -24,10 +24,11 @@ export class GameEngine {
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
   world(clientX:number,clientY:number){const r=this.canvas.getBoundingClientRect();const z=this.baseScale*this.camera.zoom;return{x:(clientX-r.left-this.width/2-this.camera.x)/z+this.origin.x,y:(clientY-r.top-this.height/2-this.camera.y)/z+this.origin.y};}
   screen(x:number,y:number){const z=this.baseScale*this.camera.zoom;return{x:(x-this.origin.x)*z+this.width/2+this.camera.x,y:(y-this.origin.y)*z+this.height/2+this.camera.y};}
-  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(.65,Math.min(2.2,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;}
+  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(.8,Math.min(2.6,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;}
   /** Sigue suavemente al jugador en mapas grandes y mantiene la vista dentro de los límites. */
   updateCamera(dt:number){
     const s=this.state;const m=mapSize(s.scene);
+    if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.zoom=1.6;this.camera.x=0;this.camera.y=0;}
     if(!m.follow){this.origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y};this.followScene=null;return;}
     const z=this.baseScale*this.camera.zoom;const halfW=this.width/2/z,halfH=this.height/2/z;
     const loX=Math.min(halfW,m.w/2),hiX=Math.max(m.w-halfW,m.w/2),loY=Math.min(halfH,m.h/2),hiY=Math.max(m.h-halfH,m.h/2);

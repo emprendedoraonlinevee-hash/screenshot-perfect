@@ -25,7 +25,9 @@ export class Renderer {
   avatar(c:CanvasRenderingContext2D,x:number,baseY:number,a:Avatar,frame:AvatarFrame=IDLE_FRAME,scale=1){
     c.save();
     c.imageSmoothingEnabled=false;
-    const destW=48*scale,destH=48*scale,destX=Math.round(x-destW/2),destY=Math.round(baseY-destH);
+    const bodyAsset=ASSETS[LAYER_ASSETS.body[a.gender]];
+    const fittedScale=scale>1?Math.min(scale,c.canvas.width/bodyAsset.width,baseY/bodyAsset.height):scale;
+    const destW=bodyAsset.width*fittedScale,destH=bodyAsset.height*fittedScale,destX=Math.round(x-destW/2),destY=Math.round(baseY-destH);
     const layers=[
       [LAYER_ASSETS.body[a.gender],a.skinColor,'body'],
       [LAYER_ASSETS.outfit[a.outfitStyle],a.outfitColor,'outfit'],

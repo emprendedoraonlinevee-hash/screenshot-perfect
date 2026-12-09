@@ -2,65 +2,50 @@ export type SpriteLayerType = "body" | "outfit" | "hair";
 
 const processedSheets = new Map<string, HTMLCanvasElement>();
 
-function cleanResidualWhite(imageData: ImageData, cellSize: number) {
-  const { data, width, height } = imageData;
-  const candidates = new Uint8Array(width * height);
-  const visited = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const index = (y * width + x) * 4;
-      if (
-        data[index + 3]! > 0 &&
-        data[index]! > 245 &&
-        data[index + 1]! > 245 &&
-        data[index + 2]! > 245
-      ) {
-        candidates[y * width + x] = 1;
-      }
-    }
-  }
+function cleanResidualWhite(imageData: ImageData, cellW: number, cellH: number) {
+  const { data, width } = imageData;
+  const isWhite = (x: number, y: number) => {
+    const index = (y * width + x) * 4;
+    return (
+      data[index + 3]! > 0 &&
+      data[index]! > 240 &&
+      data[index + 1]! > 240 &&
+      data[index + 2]! > 240
+    );
+  };
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const start = y * width + x;
-      if (!candidates[start] || visited[start]) continue;
-      const component: number[] = [];
-      const queue = [start];
-      visited[start] = 1;
-      let enclosed = true;
-      for (let head = 0; head < queue.length; head++) {
-        const point = queue[head]!;
-        component.push(point);
-        const px = point % width;
-        const py = Math.floor(point / width);
-        const cellLeft = Math.floor(px / cellSize) * cellSize;
-        const cellTop = Math.floor(py / cellSize) * cellSize;
-        for (let oy = -1; oy <= 1; oy++) {
-          for (let ox = -1; ox <= 1; ox++) {
-            if (ox === 0 && oy === 0) continue;
-            const nx = px + ox;
-            const ny = py + oy;
-            if (
-              nx < cellLeft ||
-              nx >= cellLeft + cellSize ||
-              ny < cellTop ||
-              ny >= cellTop + cellSize
-            ) {
-              enclosed = false;
-              continue;
-            }
-            const neighbor = ny * width + nx;
-            const alpha = data[neighbor * 4 + 3]!;
-            if (alpha === 0) enclosed = false;
-            if (candidates[neighbor] && !visited[neighbor]) {
-              visited[neighbor] = 1;
-              queue.push(neighbor);
-            }
-          }
+  for (let row = 0; row < 4; row++) {
+    for (let column = 0; column < 4; column++) {
+      const left = column * cellW;
+      const top = row * cellH;
+      const visited = new Uint8Array(cellW * cellH);
+      const queue: number[] = [];
+      const addExteriorPixel = (x: number, y: number) => {
+        const localIndex = y * cellW + x;
+        if (!visited[localIndex] && isWhite(left + x, top + y)) {
+          visited[localIndex] = 1;
+          queue.push(localIndex);
         }
+      };
+
+      for (let x = 0; x < cellW; x++) {
+        addExteriorPixel(x, 0);
+        addExteriorPixel(x, cellH - 1);
       }
-      if (enclosed && component.length <= 4) {
-        for (const point of component) data[point * 4 + 3] = 0;
+      for (let y = 0; y < cellH; y++) {
+        addExteriorPixel(0, y);
+        addExteriorPixel(cellW - 1, y);
+      }
+
+      for (let head = 0; head < queue.length; head++) {
+        const localIndex = queue[head]!;
+        const x = localIndex % cellW;
+        const y = Math.floor(localIndex / cellW);
+        data[((top + y) * width + left + x) * 4 + 3] = 0;
+        if (x > 0) addExteriorPixel(x - 1, y);
+        if (x + 1 < cellW) addExteriorPixel(x + 1, y);
+        if (y > 0) addExteriorPixel(x, y - 1);
+        if (y + 1 < cellH) addExteriorPixel(x, y + 1);
       }
     }
   }
@@ -144,9 +129,10 @@ export function getProcessedLayerSheet(
   context.drawImage(image, 0, 0);
 
   const pixels = context.getImageData(0, 0, width, height);
-  const cellSize = width / 4;
-  cleanResidualWhite(pixels, cellSize);
-  if (layerType === "hair") clearIsolatedFrontHairGuides(pixels, cellSize);
+  const cellW = width / 4;
+  const cellH = height / 4;
+  cleanResidualWhite(pixels, cellW, cellH);
+  if (layerType === "hair") clearIsolatedFrontHairGuides(pixels, cellW);
   context.putImageData(pixels, 0, 0);
 
   const alphaMask = document.createElement("canvas");
