@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_AVATAR } from "./model";
+import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { Renderer } from "./renderer";
 
 function createContext() {
@@ -10,11 +10,33 @@ function createContext() {
     save: vi.fn(),
     restore: vi.fn(),
     drawImage: vi.fn(),
+    fillText: vi.fn(),
   };
   return context as unknown as CanvasRenderingContext2D;
 }
 
 describe("Renderer sprite smoothing", () => {
+  it.each([
+    ["PET_SHOP_INTERIOR", "seller", "NPC_ANIMALS"],
+    ["BANK_INTERIOR", "banker", "NPC_BANKER"],
+  ] as const)("uses the dedicated sprite for %s entity %s", (scene, id, assetKey) => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement;
+    renderer.images.set(assetKey, image);
+    const state = initialState();
+    state.scene = scene;
+    const npc = sceneEntities(state).find((entity) => entity.id === id);
+    if (!npc) throw new Error(`Missing ${id} in ${scene}`);
+    const context = createContext();
+
+    renderer.drawEntity(context, npc, state, 0);
+
+    expect(context.drawImage).toHaveBeenCalledWith(image, 502, 310, 68, 68);
+    expect(context.imageSmoothingEnabled).toBe(true);
+    expect(context.imageSmoothingQuality).toBe("high");
+    expect(context.fillText).toHaveBeenCalledWith(npc.label, 536, 306);
+  });
+
   it("draws a complete tool cell in a 38-pixel area centered in a 44-pixel canvas", () => {
     const renderer = new Renderer();
     const image = { complete: true, naturalWidth: 1000, naturalHeight: 600 } as HTMLImageElement;
