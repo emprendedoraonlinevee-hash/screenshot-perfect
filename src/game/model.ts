@@ -155,7 +155,7 @@ export function action(s: GameState, e: Entity): string {
     return `Golpe ${e.hits}/3`;
   }
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
-  if(e.asset.startsWith('MINE_')) return collectMine(s,e);
+  if(e.asset.startsWith('MINE_')) return mineAction(s,e);
   if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='feed'&&consume(s,'feed')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Animales alimentados durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
   if((e.asset==='COW'||e.asset==='PIG')&&tool==='feed'&&consume(s,'feed')) {e.fedUntil=s.clock+3600000;return 'Animal alimentado durante 60:00.';}
   return 'Usa la mano para mover este objeto o equipa la herramienta adecuada.';
@@ -166,34 +166,38 @@ export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): bo
 }
 export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
 export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',coal_kit:'MINE_T2',gold_kit:'MINE_T3',void_kit:'MINE_T4',forge:'FORGE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG'};
-// ---------- Minas T1–T4: vagoneta y extracción ----------
-export type MineCart = 'idle' | 'full' | 'returning';
+// ---------- Minas T1–T4: activación, espera y recogida ----------
+/** idle: inactiva, carrito fuera y vacío · working: trabajando, carrito dentro · full: lista, carrito lleno fuera. */
+export type MineCart = 'idle' | 'working' | 'full';
 export const MINE_WAIT_MS = 60000;
-export const MINE_RETURN_MS = 3000;
 /** Fotograma de cada estado en la tira: 0 carrito lleno, 1 carrito vacío, 2 sin carrito. */
-export const MINE_FRAME: Record<MineCart, number> = { full: 0, returning: 1, idle: 2 };
+export const MINE_FRAME: Record<MineCart, number> = { full: 0, idle: 1, working: 2 };
 export const MINES: Partial<Record<AssetKey, { drop: Item; name: string }>> = {
   MINE_T1: { drop: 'metal', name: 'metal T1' }, MINE_T2: { drop: 'coal', name: 'carbón T2' },
   MINE_T3: { drop: 'gold_ore', name: 'oro T3' }, MINE_T4: { drop: 'voidtonium', name: 'Voidtonium T4' },
 };
-/** Vagoneta: entra sin carrito, espera, sale llena y espera a que el jugador la recoja. */
+/** Termina la espera: la mina queda lista con el carrito lleno. */
 export function updateCart(e: Entity, now: number) {
-  if (e.cart === undefined) { e.cart = 'idle'; e.cartAt = now + MINE_WAIT_MS; return; }
-  if (e.cart === 'returning' && now >= (e.cartAt ?? 0)) { e.cart = 'idle'; e.cartAt = now + MINE_WAIT_MS; }
-  else if (e.cart === 'idle' && now >= (e.cartAt ?? 0)) { e.cart = 'full'; delete e.cartAt; }
+  if (e.cart === undefined) { e.cart = 'idle'; return; }
+  if (e.cart === 'working' && now >= (e.cartAt ?? 0)) { e.cart = 'full'; delete e.cartAt; }
 }
-/** Pulsar E con la vagoneta llena: mismos requisitos que antes (pico y 10 de energía), misma cantidad (5–12). */
-export function collectMine(s: GameState, e: Entity): string {
+/** Clic (o E) sobre la mina. Inactiva: con el pico equipado consume 10 de energía y empieza la espera.
+ *  Lista: recoge el mineral sin necesidad de pico. Trabajando: solo informa del tiempo restante. */
+export function mineAction(s: GameState, e: Entity): string {
   const mine = MINES[e.asset];
   if (!mine) return 'Esta mina no se puede usar.';
-  if (e.cart !== 'full') return e.cart === 'idle' ? `La vagoneta vuelve a la mina en ${formatTime((e.cartAt ?? 0) - s.clock)}.` : 'La vagoneta vuelve a la mina…';
-  if (count(s, 'pickaxe') < 1) return 'Necesitas un pico para extraer el mineral.';
+  if (e.cart === 'full') {
+    const amount = Math.min(12, 5 + Math.floor(Math.random() * Math.min(8, s.miningLevel + 3)));
+    addItem(s, mine.drop, amount); s.miningLevel++;
+    e.cart = 'idle'; delete e.cartAt;
+    return `Has recogido ${amount} de ${mine.name}.`;
+  }
+  if (e.cart === 'working') return `La mina está trabajando. Lista en ${formatTime((e.cartAt ?? 0) - s.clock)}.`;
+  if (s.selected !== 'pickaxe') return 'Equipa el pico y haz clic en la mina para activarla.';
   if (s.energy < 10) return 'Necesitas al menos 10 de energía.';
   s.energy -= 10;
-  const amount = Math.min(12, 5 + Math.floor(Math.random() * Math.min(8, s.miningLevel + 3)));
-  addItem(s, mine.drop, amount); s.miningLevel++;
-  e.cart = 'returning'; e.cartAt = s.clock + MINE_RETURN_MS;
-  return `Has recogido ${amount} de ${mine.name}.`;
+  e.cart = 'working'; e.cartAt = s.clock + MINE_WAIT_MS;
+  return `Mina activada. Estará lista en ${formatTime(MINE_WAIT_MS)}.`;
 }
 
 // ---------- Tablero de pedidos (misión 12+) ----------

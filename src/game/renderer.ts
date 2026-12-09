@@ -126,7 +126,7 @@ export class Renderer {
       const cart=e.cart??'idle';const size:{width:number;height:number;frames?:number}=ASSETS[e.asset];const frames=size.frames??3;
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2,y+h-size.height,size.width,size.height);}
       const top=y+h-size.height-12;
-      if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='idle'&&e.cartAt!==undefined)this.tag(c,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
+      if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.tag(c,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
       c.restore();return;
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
