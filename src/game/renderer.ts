@@ -1,4 +1,4 @@
-import { ASSETS, TREE_STUMP_OFFSET_PX } from '../config/assets';
+import { ASSETS, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -133,9 +133,12 @@ export class Renderer {
       const stumped=e.stumpUntil!==undefined;const sprite=stumped?this.images.get('TREE_STUMP'):image;const size=stumped?ASSETS.TREE_STUMP:ASSETS.TREE;
       const treeLeft=x+w/2-ASSETS.TREE.width/2;const scale=ASSETS.TREE.height/1200;
       const drawX=stumped?treeLeft+TREE_STUMP_OFFSET_PX*scale:treeLeft;
-      if(sprite?.complete&&sprite.naturalWidth){const baseY=y+h;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,drawX,baseY-size.height,size.width,size.height);}
+      const baseY=y+h;
+      // El tocón se alinea con la base visible del tronco: sus píxeles inferiores coinciden con los del árbol.
+      const stumpTop=baseY-ASSETS.TREE.height+(TREE_TRUNK_BOTTOM_ROW-TREE_STUMP_BOTTOM_ROW)*scale;const drawY=stumped?stumpTop:baseY-size.height;
+      if(sprite?.complete&&sprite.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,drawX,drawY,size.width,size.height);}
       // El contador va justo encima del tocón (caja a 2 px de su borde superior).
-      if(stumped)this.timer(c,e,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,y+h-size.height-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
+      if(stumped)this.timer(c,e,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,drawY-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
