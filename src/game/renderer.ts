@@ -1,5 +1,5 @@
 import { ASSETS } from '../config/assets';
-import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type RemotePlayer } from './model';
+import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
@@ -8,6 +8,27 @@ const LAYER_ASSETS = {
   hair: { short: 'CHAR_HAIR_SHORT', messy: 'CHAR_HAIR_MESSY', pigtails: 'CHAR_HAIR_PIGTAILS', long: 'CHAR_HAIR_LONG', buns: 'CHAR_HAIR_BUNS' },
 } as const;
 const IDLE_FRAME: AvatarFrame = { frameRow: 0, frameCol: 0 };
+export type ToolColumn = 0 | 1 | 2 | 3 | 4;
+export const TOOL_COLUMNS: Partial<Record<Item, ToolColumn>> = {
+  hand: 0, axe: 1, pickaxe: 2, water: 3, scissors: 4,
+};
+export interface PlayerAction {
+  toolCol: 1 | 2 | 3 | 4;
+  startedAt: number;
+  duration: number;
+  targetX: number;
+  targetY: number;
+}
+export interface ActionParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  size: 3 | 4;
+  startedAt: number;
+  duration: number;
+}
 export class Renderer {
   private static imageCache = new Map<string,HTMLImageElement>();
   images = Renderer.imageCache;
@@ -22,6 +43,27 @@ export class Renderer {
   }
   rect(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
   text(c:CanvasRenderingContext2D,text:string,x:number,y:number,color=C.dark,size=12){c.font=`${size}px "DM Sans", sans-serif`;c.fillStyle=color;c.textAlign='center';c.fillText(text,x,y);}
+  drawToolSprite(c:CanvasRenderingContext2D,col:ToolColumn,row:0|1,x:number,y:number,size:number,rotation=0){
+    const image=this.images.get('TOOLS_SHEET');
+    if(!image?.complete||!image.naturalWidth)return false;
+    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3;
+    c.save();c.imageSmoothingEnabled=false;
+    if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,-size/2,-size/2,size,size);}
+    else c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,x,y,size,size);
+    c.restore();
+    return true;
+  }
+  drawActionParticles(c:CanvasRenderingContext2D,time:number,particles:ActionParticle[]){
+    c.save();c.imageSmoothingEnabled=false;
+    for(const particle of particles){
+      const progress=(time-particle.startedAt)/particle.duration;
+      if(progress<0||progress>=1)continue;
+      const elapsed=(time-particle.startedAt)/1000;
+      c.globalAlpha=1-progress;
+      this.rect(c,particle.x+particle.vx*elapsed,particle.y+particle.vy*elapsed+70*elapsed*elapsed,particle.size,particle.size,particle.color);
+    }
+    c.restore();
+  }
   avatar(c:CanvasRenderingContext2D,x:number,baseY:number,a:Avatar,frame:AvatarFrame=IDLE_FRAME,scale=1){
     c.save();
     c.imageSmoothingEnabled=false;
@@ -79,7 +121,7 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map()){c.imageSmoothingEnabled=false;
+  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[]){c.imageSmoothingEnabled=false;
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
     const inside=s.scene.endsWith('INTERIOR');this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);
@@ -94,8 +136,22 @@ export class Renderer {
     for(const row of list) {
       if(row.e){this.drawEntity(c,row.e,s,time);if(debug&&row.e.solid){const f=footprint(row.e);c.strokeStyle='#ff6378';c.strokeRect(f.x,f.y,f.w,f.h);}}
       else if(row.p){this.avatar(c,row.p.x,row.p.y,row.p.avatar,avatarFrames.get(`remote:${row.p.id}`)??IDLE_FRAME);this.tag(c,row.p.name,row.p.x,row.p.y-58,C.cream,11);}
-      else this.avatar(c,s.player.x,s.player.y,s.avatar??{gender:'boy',skinColor:'default',outfitStyle:'overalls',outfitColor:'#d88b3b',hairStyle:'short',hairColor:'#55382b'},avatarFrames.get('player')??IDLE_FRAME);
+      else {
+        const avatar=s.avatar??{gender:'boy',skinColor:'default',outfitStyle:'overalls',outfitColor:'#d88b3b',hairStyle:'short',hairColor:'#55382b'};
+        const frame=avatarFrames.get('player')??IDLE_FRAME;
+        const progress=playerAction?Math.max(0,Math.min(1,(time-playerAction.startedAt)/playerAction.duration)):1;
+        if(playerAction&&progress<1){
+          const dx=playerAction.targetX-s.player.x,dy=playerAction.targetY-s.player.y,length=Math.hypot(dx,dy)||1;
+          const bounce=Math.sin(progress*Math.PI)*3.5;
+          const playerX=s.player.x+dx/length*bounce,playerY=s.player.y+dy/length*bounce;
+          this.avatar(c,playerX,playerY,avatar,{...frame,frameCol:0});
+          const handX=playerX+(frame.frameRow===2?-15:15),handY=playerY-32;
+          const size=28,rotation=(-25+50*Math.sin(progress*Math.PI))*Math.PI/180;
+          this.drawToolSprite(c,playerAction.toolCol,1,handX-size/2,handY-size/2,size,rotation);
+        }else this.avatar(c,s.player.x,s.player.y,avatar,frame);
+      }
     }
+    this.drawActionParticles(c,time,particles);
     if(ghost)this.drawEntity(c,ghost,s,time,true);
   }
 }

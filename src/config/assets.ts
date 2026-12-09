@@ -32,5 +32,6 @@ export const ASSETS = {
   CHAR_HAIR_BUNS: { url: '/assets/hair_buns.png', width: 68, height: 68 },
   CHAR_HAIR_SHORT: { url: '/assets/hair_short.png', width: 68, height: 68 },
   CHAR_HAIR_MESSY: { url: '/assets/hair_messy.png', width: 68, height: 68 },
+  TOOLS_SHEET: { url: '/assets/tools_sheet.png', width: 32, height: 32 },
 } satisfies Record<string, { url: string | null; width: number; height: number }>;
 export type AssetKey = keyof typeof ASSETS;

@@ -1,11 +1,11 @@
-import { Renderer } from './renderer';
-import { action, advanceAfterPlacement, canEdit, canPlace, consume, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
+import { action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; private cameraState={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   get camera(){return this.cameraState;}
   set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:1.6};}
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
@@ -45,21 +45,59 @@ export class GameEngine {
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}
   cancel(){this.ghost=null;this.ghostItem=null;this.carried=null;this.state.selected=null;this.changed();}
+  performAction(e:Entity):string {
+    const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
+    const before={hits:e.hits,watered:e.watered,crop:e.crop,mineAt:s.mineAt,miningLevel:s.miningLevel,metal:count(s,'metal')};
+    const result=action(s,e);
+    const planted=(item==='strawberry_seed'||item==='wheat_seed')&&e.crop!==before.crop;
+    const validToolAction=
+      (toolCol===1&&e.hits!==before.hits)||
+      (toolCol===2&&(s.mineAt!==before.mineAt||s.miningLevel!==before.miningLevel||count(s,'metal')!==before.metal))||
+      (toolCol===3&&e.watered!==before.watered)||
+      (toolCol===4&&e.crop!==before.crop);
+    if(validToolAction&&toolCol!==undefined&&toolCol>0){
+      const now=performance.now();
+      this.playerAction={toolCol,startedAt:now,duration:320,targetX:e.x+e.w/2,targetY:e.y+e.h/2};
+      this.emitParticles(e,toolCol,now);
+    }else if(planted)this.emitParticles(e,'plant',performance.now());
+    return result;
+  }
+  private emitParticles(e:Entity,kind:1|2|3|4|'plant',startedAt:number){
+    const colors=kind===1?['#8B5A2B','#C19A6B']:kind===2?['#FFD700','#FFF8DC']:kind===3?['#38BDF8','#BAE6FD']:kind===4||kind==='plant'?['#4ADE80','#FACC15']:[];
+    const x=e.x+e.w/2,y=e.y+e.h/2;
+    for(let i=0,count=6+Math.floor(Math.random()*5);i<count;i++){
+      this.particles.push({x,y,vx:(Math.random()-.5)*95,vy:-25-Math.random()*75,color:colors[Math.floor(Math.random()*colors.length)]!,size:Math.random()<.5?3:4,startedAt,duration:500+Math.random()*250});
+    }
+  }
   click(x:number,y:number){const s=this.state;if(!s.avatar)return;
     if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried)Object.assign(this.carried,{x:test.x,y:test.y});else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,a.width-14,24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
     const hit=sceneEntities(s).sort((a,b)=>(b.y+b.h)-(a.y+a.h)).find(e=>x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h);
-    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}else if(hit.movable||hit.id==='stove'){note(s,action(s,hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);}else if(Math.hypot(hit.x+hit.w/2-s.player.x,hit.y+hit.h-s.player.y)<=50)this.interact(hit);else this.goTo(hit);this.changed();return;}
+    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}else if(hit.movable||hit.id==='stove'){note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);}else if(Math.hypot(hit.x+hit.w/2-s.player.x,hit.y+hit.h-this.state.player.y)<=50)this.interact(hit);else this.goTo(hit);this.changed();return;}
     this.target={x,y};
   }
   start(){this.resize();this.stopped=false;this.last=performance.now();this.fpsAt=this.last;const loop=(now:number)=>{if(this.stopped)return;const dt=Math.min((now-this.last)/1000,.05);this.last=now;const s=this.state;updateTime(s,Date.now());let dx=0,dy=0;
       if(s.avatar){if(this.keys.has('w')||this.keys.has('arrowup'))dy--;if(this.keys.has('s')||this.keys.has('arrowdown'))dy++;if(this.keys.has('a')||this.keys.has('arrowleft'))dx--;if(this.keys.has('d')||this.keys.has('arrowright'))dx++;if(dx||dy)this.target=null;else if(this.target){const tx=this.target.x-s.player.x,ty=this.target.y-s.player.y,d=Math.hypot(tx,ty);if(d<5)this.target=null;else{dx=tx/d;dy=ty/d;}}const len=Math.hypot(dx,dy)||1;movePlayer(s,dx/len*150*dt,dy/len*150*dt);}
-      this.avatarFrames.set('player',this.updateAvatarAnimation('player',s.player.x,s.player.y,now));
+      const playerFrame=this.updateAvatarAnimation('player',s.player.x,s.player.y,now);
+      if(this.playerAction){
+        const progress=(now-this.playerAction.startedAt)/this.playerAction.duration;
+        if(progress>=1)this.playerAction=null;
+        else{
+          const dx=this.playerAction.targetX-s.player.x,dy=this.playerAction.targetY-s.player.y;
+          const frameRow:AvatarFrame['frameRow']=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
+          playerFrame.frameRow=frameRow;
+          playerFrame.frameCol=0;
+          const animation=this.avatarAnimation.get('player');
+          if(animation)animation.frameRow=frameRow;
+        }
+      }
+      this.avatarFrames.set('player',playerFrame);
       for(const player of s.remotePlayers)this.avatarFrames.set(`remote:${player.id}`,this.updateAvatarAnimation(`remote:${player.id}`,player.x,player.y,now));
+      this.particles=this.particles.filter(particle=>now-particle.startedAt<particle.duration);
       if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
-      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames);}
+      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles);}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);
     };this.frame=requestAnimationFrame(loop);
   }
