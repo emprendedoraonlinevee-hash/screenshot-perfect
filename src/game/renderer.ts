@@ -126,7 +126,7 @@ export class Renderer {
       const cart=e.cart??'idle';const size:{width:number;height:number;frames?:number;baseInset?:number;topInset?:number}=ASSETS[e.asset];const frames=size.frames??3;const spriteTop=y+h-size.height+(size.baseInset??0);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2,spriteTop,size.width,size.height);}
       const top=spriteTop+(size.topInset??0)-14;
-      if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.tag(c,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
+      if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.timer(c,e,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
       c.restore();return;
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
@@ -135,24 +135,28 @@ export class Renderer {
       const drawX=stumped?treeLeft+TREE_STUMP_OFFSET_PX*scale:treeLeft;
       if(sprite?.complete&&sprite.naturalWidth){const baseY=y+h;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,drawX,baseY-size.height,size.width,size.height);}
       // El contador va justo encima del tocón (caja a 2 px de su borde superior).
-      if(stumped)this.tag(c,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,y+h-size.height-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
+      if(stumped)this.timer(c,e,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,y+h-size.height-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){r(0,5,w,h-5,'#6e4e35');r(3,8,w-6,h-11,e.watered?'#684e39':'#947047');for(let i=0;i<4;i++)r(6,12+i*8,w-12,2,e.watered?'#7b6044':'#aa8656');
       if(e.crop){const mature=ready(e,s);for(const px of [14,35])for(const py of [18,35]){r(px,py,9,4,'#527745');r(px+4,py-6,4,12,'#5f8e46');if(mature&&e.crop==='strawberry'){r(px+1,py-3,9,9,'#df6753');r(px+3,py-1,2,2,'#ffe0a0');}if(mature&&e.crop==='wheat'){r(px+3,py-17,4,18,'#d9ae52');r(px,py-16,10,4,'#f0ca6e');r(px,py-9,10,4,'#f0ca6e');}}
-      if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.tag(c,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
+      if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.timer(c,e,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
     } else if(e.asset==='HOUSE'){r(6,66,w-12,h-66,'#bd9160');r(13,75,w-26,h-80,'#d9b47a');for(let i=0;i<5;i++)r(13,79+i*14,w-26,2,'#b68a58');r(0,57,w,15,'#714b38');r(10,43,w-20,17,'#a9674a');r(25,29,w-50,17,'#b77a50');r(40,15,w-80,17,'#cb8957');r(57,4,w-114,15,'#db9b61');r(129,20,17,30,'#87634f');r(124,16,27,9,'#664c42');r(68,105,36,51,'#6c5542');r(73,110,26,46,'#896b4a');r(91,130,4,4,'#f3d183');for(const px of [27,120]){r(px,90,24,26,'#6c6654');r(px+3,93,18,20,'#a9d4cf');r(px+10,93,3,20,'#e9dbb3');r(px+3,103,18,3,'#e9dbb3');}r(56,h-2,61,8,'#c2b691');
-    } else if(e.asset==='STONE_STOVE'){r(0,28,w,h-28,'#777e77');r(5,35,w-10,h-40,'#a0a49a');r(12,50,31,33,'#444d43');r(53,50,31,33,'#444d43');r(0,23,w,12,'#4f5c50');r(17,10,30,18,'#454d47');r(22,4,20,8,'#646c5d');r(62,17,24,8,'#313c32');if(s.fireUntil>s.clock){for(const px of [18,59]){r(px,65,18,12,'#d9863f');r(px+5,55+(Math.floor(time/150)%3)*3,8,20,'#f4c76c');}this.tag(c,formatTime(s.fireUntil-s.clock),x+w/2,y-18,'#f4c968');}if(s.cookAt)this.tag(c,s.cookAt>s.clock?formatTime(s.cookAt-s.clock):'¡Lista!',x+w/2,y-43,C.cream);
+    } else if(e.asset==='STONE_STOVE'){r(0,28,w,h-28,'#777e77');r(5,35,w-10,h-40,'#a0a49a');r(12,50,31,33,'#444d43');r(53,50,31,33,'#444d43');r(0,23,w,12,'#4f5c50');r(17,10,30,18,'#454d47');r(22,4,20,8,'#646c5d');r(62,17,24,8,'#313c32');if(s.fireUntil>s.clock){for(const px of [18,59]){r(px,65,18,12,'#d9863f');r(px+5,55+(Math.floor(time/150)%3)*3,8,20,'#f4c76c');}this.timer(c,e,formatTime(s.fireUntil-s.clock),x+w/2,y-18,'#f4c968');}if(s.cookAt){if(s.cookAt>s.clock)this.timer(c,e,formatTime(s.cookAt-s.clock),x+w/2,y-43,C.cream);else this.tag(c,'¡Lista!',x+w/2,y-43,C.cream);}
 
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
-    } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt)this.tag(c,s.millAt>s.clock?formatTime(s.millAt-s.clock):'¡Listo!',x+w/2,y-15,C.cream);
+    } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'){r(0,15,w,h-15,'#b4a37c');r(0,3,w,18,'#7d8b6b');r(8,24,w-16,h-24,'#d7c89e');r(w/2-18,h-54,36,54,'#7b7355');r(w/2-12,h-47,24,47,'#9a8962');r(w/2+6,h-30,4,5,'#ead19a');if(e.id!=='exit'){r(8,35,w-16,24,'#eee2b9');this.text(c,e.id==='pets'?'ANIMALES':e.id==='market'?'MERCADO':'BANCO',x+w/2,y+51,C.dark,10);}
     } else if(e.asset==='CHICKEN_COOP'){r(10,30,70,60,'#c8a071');r(0,23,90,16,'#8b6550');r(12,9,66,17,'#ae7d56');r(24,0,43,12,'#c49762');r(32,56,27,34,'#6e6045');for(let i=0;i<(e.chickens??0);i++){r(22+i*33,-10,17,14,'#f6e8bc');r(33+i*33,-7,8,5,'#d5a554');}if((e.eggs??0)>0)this.tag(c,`🥚 ${e.eggs}`,x+w/2,y-28,C.cream);
     } else if(e.asset==='FORGE'||e.asset==='CARPENTRY'){r(8,35,w-16,33,'#846343');r(0,22,w,18,'#b69567');r(12,50,9,18,'#675943');r(w-21,50,9,18,'#675943');r(25,8,39,15,e.asset==='FORGE'?'#6b7470':'#d9b57b');
     } else if(e.asset==='COW'||e.asset==='PIG'){r(4,12,w-8,h-22,e.asset==='COW'?'#ede7d0':'#d6a491');r(w-20,0,20,28,e.asset==='COW'?'#ded9c4':'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');if(e.asset==='COW')r(19,17,17,12,'#776f60');}
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
   }
+  /** Entidad bajo el cursor; los relojes sólo se dibujan para ella. */
+  hoverId:string|null=null;
+  /** Reloj de cuenta atrás: sólo aparece al pasar el cursor por encima de su elemento. */
+  timer(c:CanvasRenderingContext2D,e:Entity,text:string,x:number,y:number,color:string){if(this.hoverId===e.id)this.tag(c,text,x,y,color);}
   tag(c:CanvasRenderingContext2D,text:string,x:number,y:number,color:string,size=11){c.font=`600 ${size}px "DM Sans",sans-serif`;const w=Math.max(size+12,c.measureText(text).width+16);this.rect(c,x-w/2,y-size,w,size+10,'#354833');this.rect(c,x-w/2+2,y-size-2,w-4,size+8,color);this.text(c,text,x,y+1,C.dark,size);}
   /** Plaza pública de Sunville (2400×1800): hierba, caminos cruzados, plaza central y jardines. */
   drawPlaza(c:CanvasRenderingContext2D,time:number){

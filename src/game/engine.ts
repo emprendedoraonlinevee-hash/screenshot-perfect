@@ -24,6 +24,10 @@ export class GameEngine {
     this.avatarAnimation.set(id,current);
     return current;
   }
+  /** Indica si el cursor está sobre el canvas (se desactiva al salir). */
+  hovering=false;
+  /** Entidad bajo el cursor, para mostrar sus relojes al pasar por encima. */
+  hoverEntityId(): string|null {if(!this.hovering)return null;const p=this.mouse;const hit=[...sceneEntities(this.state)].reverse().find(e=>!e.removed&&p.x>=e.x&&p.x<=e.x+e.w&&p.y>=e.y-40&&p.y<=e.y+e.h);return hit?.id??null;}
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
   world(clientX:number,clientY:number){const r=this.canvas.getBoundingClientRect();const z=this.baseScale*this.camera.zoom;return{x:(clientX-r.left-this.width/2-this.camera.x)/z+this.origin.x,y:(clientY-r.top-this.height/2-this.camera.y)/z+this.origin.y};}
   screen(x:number,y:number){const z=this.baseScale*this.camera.zoom;return{x:(x-this.origin.x)*z+this.width/2+this.camera.x,y:(y-this.origin.y)*z+this.height/2+this.camera.y};}
@@ -140,7 +144,7 @@ export class GameEngine {
       this.particles=this.particles.filter(particle=>now-particle.startedAt<particle.duration);
       if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
-      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles);}
+      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.hoverId=this.hoverEntityId();this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles);}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);
     };this.frame=requestAnimationFrame(loop);
   }
