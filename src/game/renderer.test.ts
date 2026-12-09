@@ -10,12 +10,43 @@ function createContext() {
     save: vi.fn(),
     restore: vi.fn(),
     drawImage: vi.fn(),
+    fillRect: vi.fn(),
     fillText: vi.fn(),
   };
   return context as unknown as CanvasRenderingContext2D;
 }
 
 describe("Renderer sprite smoothing", () => {
+  it("draws the house sprite with its visible base on the unchanged footprint", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 896, naturalHeight: 1200 } as HTMLImageElement;
+    renderer.images.set("HOUSE", image);
+    const state = initialState(0);
+    const house = state.entities.find((entity) => entity.id === "house");
+    if (!house) throw new Error("Missing house in initial state");
+    const context = createContext();
+
+    renderer.drawEntity(context, house, state, 0);
+
+    expect(context.drawImage).toHaveBeenCalledWith(image, 398, 191.6, 184, 216);
+    expect(context.imageSmoothingEnabled).toBe(true);
+    expect(context.imageSmoothingQuality).toBe("high");
+  });
+
+  it("uses the procedural house while its sprite is still loading", () => {
+    const renderer = new Renderer();
+    renderer.images.set("HOUSE", { complete: false, naturalWidth: 0 } as HTMLImageElement);
+    const state = initialState(0);
+    const house = state.entities.find((entity) => entity.id === "house");
+    if (!house) throw new Error("Missing house in initial state");
+    const context = createContext();
+
+    renderer.drawEntity(context, house, state, 0);
+
+    expect(context.drawImage).not.toHaveBeenCalled();
+    expect(context.fillRect).toHaveBeenCalled();
+  });
+
   it("uses the image objects prepared by the asset preloader", () => {
     const renderer = new Renderer();
     const image = { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement;

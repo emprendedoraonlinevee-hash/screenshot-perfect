@@ -2,6 +2,7 @@ import { ASSETS } from '../config/assets';
 import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
+const HOUSE_VISIBLE_BASE_RATIO=1080/1200; // Excludes the PNG's 120 transparent rows below the visible base.
 const LAYER_ASSETS = {
   body: { boy: 'CHAR_BODY_BOY', girl: 'CHAR_BODY_GIRL' },
   outfit: { overalls: 'CHAR_OUTFIT_OVERALLS', dress: 'CHAR_OUTFIT_DRESS' },
@@ -108,7 +109,16 @@ export class Renderer {
       c.restore();return;
     }
     const image=this.images.get(e.asset);c.save();if(ghost)c.globalAlpha=.65;
-    if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
+    if(e.asset==='HOUSE'){
+      if(image?.complete&&image.naturalWidth){
+        const houseBase=footprint(e);
+        const baseY=houseBase.y+houseBase.h;
+        const drawX=x+w/2-ASSETS.HOUSE.width/2;
+        const drawY=baseY-ASSETS.HOUSE.height*HOUSE_VISIBLE_BASE_RATIO;
+        c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+        c.drawImage(image,drawX,drawY,ASSETS.HOUSE.width,ASSETS.HOUSE.height);c.restore();return;
+      }
+    }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){r(0,5,w,h-5,'#6e4e35');r(3,8,w-6,h-11,e.watered?'#684e39':'#947047');for(let i=0;i<4;i++)r(6,12+i*8,w-12,2,e.watered?'#7b6044':'#aa8656');
       if(e.crop){const mature=ready(e,s);for(const px of [14,35])for(const py of [18,35]){r(px,py,9,4,'#527745');r(px+4,py-6,4,12,'#5f8e46');if(mature&&e.crop==='strawberry'){r(px+1,py-3,9,9,'#df6753');r(px+3,py-1,2,2,'#ffe0a0');}if(mature&&e.crop==='wheat'){r(px+3,py-17,4,18,'#d9ae52');r(px,py-16,10,4,'#f0ca6e');r(px,py-9,10,4,'#f0ca6e');}}

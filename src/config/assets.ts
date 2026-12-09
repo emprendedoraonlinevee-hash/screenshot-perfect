@@ -1,7 +1,7 @@
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
-  HOUSE: { url: null, width: 170, height: 156 },
+  HOUSE: { url: '/assets/house.png', width: 184, height: 216 },
   TREE: { url: null, width: 100, height: 140 },
   PLOT_EMPTY: { url: null, width: 56, height: 48 },
   PLOT_WET: { url: null, width: 56, height: 48 },
