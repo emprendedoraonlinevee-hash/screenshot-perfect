@@ -46,10 +46,10 @@ export class Renderer {
   drawToolSprite(c:CanvasRenderingContext2D,col:ToolColumn,row:0|1,x:number,y:number,size:number,rotation=0){
     const image=this.images.get('TOOLS_SHEET');
     if(!image?.complete||!image.naturalWidth)return false;
-    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3,insetX=sourceW*.18,insetY=sourceH*.18;
-    c.save();c.imageSmoothingEnabled=false;
-    if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW+insetX,row*sourceH+insetY,sourceW*.64,sourceH*.64,-size/2,-size/2,size,size);}
-    else c.drawImage(image,col*sourceW+insetX,row*sourceH+insetY,sourceW*.64,sourceH*.64,x,y,size,size);
+    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3,drawSize=size-6;
+    c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,-drawSize/2,-drawSize/2,drawSize,drawSize);}
+    else c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,x+3,y+3,drawSize,drawSize);
     c.restore();
     return true;
   }
@@ -66,7 +66,7 @@ export class Renderer {
   }
   avatar(c:CanvasRenderingContext2D,x:number,baseY:number,a:Avatar,frame:AvatarFrame=IDLE_FRAME,scale=1){
     c.save();
-    c.imageSmoothingEnabled=false;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const bodyAsset=ASSETS[LAYER_ASSETS.body[a.gender]];
     const fittedScale=scale>1?Math.min(scale,c.canvas.width/bodyAsset.width,baseY/bodyAsset.height):scale;
     const destW=bodyAsset.width*fittedScale,destH=bodyAsset.height*fittedScale,destX=Math.round(x-destW/2),destY=Math.round(baseY-destH);
