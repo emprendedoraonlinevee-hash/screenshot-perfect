@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSETS } from './assets';
+import { ASSETS, TREE_STUMP_OFFSET_PX } from './assets';
 
 describe('tree sprites', () => {
   it('uses the grown tree and the stump at the same pixel scale so the trunk does not jump', () => {
@@ -10,5 +10,7 @@ describe('tree sprites', () => {
     expect(ASSETS.TREE.width / 896).toBeCloseTo(scale, 3);
     expect(ASSETS.TREE_STUMP.width / 390).toBeCloseTo(scale, 4);
     expect(ASSETS.TREE_STUMP.height / 207).toBeCloseTo(scale, 4);
+    // El tocón es un recorte exacto en la posición 249 del árbol: su tronco debe coincidir.
+    expect(TREE_STUMP_OFFSET_PX).toBe(249);
   });
 });

@@ -1,4 +1,4 @@
-import { ASSETS } from '../config/assets';
+import { ASSETS, TREE_STUMP_OFFSET_PX } from '../config/assets';
 import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -122,9 +122,11 @@ export class Renderer {
         c.drawImage(image,drawX,drawY,ASSETS.HOUSE.width,ASSETS.HOUSE.height);c.restore();return;
       }
     }else if(e.asset==='TREE'){
-      // Árbol y tocón comparten escala y base: el tronco del tocón encaja con el del árbol crecido.
+      // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
       const stumped=e.stumpUntil!==undefined;const sprite=stumped?this.images.get('TREE_STUMP'):image;const size=stumped?ASSETS.TREE_STUMP:ASSETS.TREE;
-      if(sprite?.complete&&sprite.naturalWidth){const baseY=y+h;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,x+w/2-size.width/2,baseY-size.height,size.width,size.height);}
+      const treeLeft=x+w/2-ASSETS.TREE.width/2;const scale=ASSETS.TREE.height/1200;
+      const drawX=stumped?treeLeft+TREE_STUMP_OFFSET_PX*scale:treeLeft;
+      if(sprite?.complete&&sprite.naturalWidth){const baseY=y+h;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,drawX,baseY-size.height,size.width,size.height);}
       if(stumped)this.tag(c,formatTime(e.stumpUntil!-s.clock),x+w/2,y-8,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}

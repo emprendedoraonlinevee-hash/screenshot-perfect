@@ -5,6 +5,8 @@ export const ASSETS = {
   // Árbol y tocón usan la misma escala (140 px lógicos / 1200 px del PNG) para que el tronco no salte al talar.
   TREE: { url: '/assets/arbol_t1.png', width: 104.53, height: 140 },
   TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
+  // Borde izquierdo del tocón dentro de arbol_t1.png (px del PNG): el tocón es un recorte exacto en esa posición.
+  // Así el tocón ocupa el mismo sitio que la base del árbol.
   PLOT_EMPTY: { url: null, width: 56, height: 48 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
@@ -39,3 +41,5 @@ export const ASSETS = {
   TOOLS_SHEET: { url: '/assets/tools_sheet.png', width: 32, height: 32 },
 } satisfies Record<string, { url: string | null; width: number; height: number }>;
 export type AssetKey = keyof typeof ASSETS;
+/** Borde izquierdo del tocón dentro de arbol_t1.png, en píxeles del PNG (recorte exacto). */
+export const TREE_STUMP_OFFSET_PX = 249;
