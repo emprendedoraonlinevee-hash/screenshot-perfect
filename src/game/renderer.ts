@@ -97,15 +97,18 @@ export class Renderer {
       const npcAsset=e.id==='seller'?'NPC_ANIMALS':e.id==='banker'?'NPC_BANKER':e.asset;
       const image=this.images.get(npcAsset);
       c.save();if(ghost)c.globalAlpha=.65;
-      if(image?.complete&&image.naturalWidth){
+      const imageReady=image!==undefined&&image.complete&&image.naturalWidth>0&&image.naturalHeight>0;
+      const spriteHeight=imageReady?ASSETS[npcAsset].height:46;
+      if(imageReady&&image){
+        const spriteWidth=spriteHeight*image.naturalWidth/image.naturalHeight;
         c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-        c.drawImage(image,x+w/2-34,base-68,68,68);
+        c.drawImage(image,x+w/2-spriteWidth/2,base-spriteHeight,spriteWidth,spriteHeight);
       }else{
         this.npcAvatar(c,x+w/2,base,'#e2ae80',e.id==='beto'?'#695448':'#795146',e.id==='beto'?'#71908d':e.id==='rita'?'#b8756b':'#c2924f',e.id==='rita');
         if(e.id==='beto'){this.rect(c,x-3,y+1,38,6,'#c9b179');this.rect(c,x+5,y-7,22,10,'#e1c58a');}
       }
-      if(questAvailable(s,e.id))this.tag(c,'!',x+w/2,base-99,'#f4c968',18);else if(e.id==='beto'||e.id==='rita')this.tag(c,'?',x+w/2,base-97,'#fff3d6',16);
-      this.text(c,e.label,x+w/2,base-72,C.dark,12);
+      if(questAvailable(s,e.id))this.tag(c,'!',x+w/2,base-spriteHeight-31,'#f4c968',18);else if(e.id==='beto'||e.id==='rita')this.tag(c,'?',x+w/2,base-spriteHeight-29,'#fff3d6',16);
+      this.text(c,e.label,x+w/2,base-spriteHeight-4,C.dark,12);
       c.restore();return;
     }
     const image=this.images.get(e.asset);c.save();if(ghost)c.globalAlpha=.65;

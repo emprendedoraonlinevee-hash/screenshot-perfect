@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ASSETS } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { Renderer } from "./renderer";
 
@@ -12,6 +13,7 @@ function createContext() {
     drawImage: vi.fn(),
     fillRect: vi.fn(),
     fillText: vi.fn(),
+    measureText: vi.fn(() => ({ width: 8 })),
   };
   return context as unknown as CanvasRenderingContext2D;
 }
@@ -57,11 +59,16 @@ describe("Renderer sprite smoothing", () => {
   });
 
   it.each([
-    ["PET_SHOP_INTERIOR", "seller", "NPC_ANIMALS"],
-    ["BANK_INTERIOR", "banker", "NPC_BANKER"],
-  ] as const)("uses the dedicated sprite for %s entity %s", (scene, id, assetKey) => {
+    ["SPECK_EXTERIOR", "beto", "NPC_BETO", 253, 369],
+    ["HOUSE_INTERIOR", "rita", "NPC_RITA", 180, 390],
+    ["MARKET_INTERIOR", "luis", "NPC_LUIS", 190, 363],
+    ["MARKET_INTERIOR", "marta", "NPC_MARTA", 220, 358],
+    ["MARKET_INTERIOR", "oto", "NPC_OTO", 180, 358],
+    ["PET_SHOP_INTERIOR", "seller", "NPC_ANIMALS", 217, 348],
+    ["BANK_INTERIOR", "banker", "NPC_BANKER", 169, 353],
+  ] as const)("draws %s with its natural ratio at the target scale", (scene, id, assetKey, naturalWidth, naturalHeight) => {
     const renderer = new Renderer();
-    const image = { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement;
+    const image = { complete: true, naturalWidth, naturalHeight } as HTMLImageElement;
     renderer.images.set(assetKey, image);
     const state = initialState();
     state.scene = scene;
@@ -71,10 +78,17 @@ describe("Renderer sprite smoothing", () => {
 
     renderer.drawEntity(context, npc, state, 0);
 
-    expect(context.drawImage).toHaveBeenCalledWith(image, 502, 310, 68, 68);
+    const spriteHeight = ASSETS[assetKey].height;
+    const spriteWidth = spriteHeight * naturalWidth / naturalHeight;
+    const centerX = npc.x + npc.w / 2;
+    const baseY = npc.y + npc.h;
+    const playerHeight = ASSETS.CHAR_BODY_BOY.height;
+    expect(spriteHeight / playerHeight).toBeGreaterThanOrEqual(1.1);
+    expect(spriteHeight / playerHeight).toBeLessThanOrEqual(1.2);
+    expect(context.drawImage).toHaveBeenCalledWith(image, centerX - spriteWidth / 2, baseY - spriteHeight, spriteWidth, spriteHeight);
     expect(context.imageSmoothingEnabled).toBe(true);
     expect(context.imageSmoothingQuality).toBe("high");
-    expect(context.fillText).toHaveBeenCalledWith(npc.label, 536, 306);
+    expect(context.fillText).toHaveBeenCalledWith(npc.label, centerX, baseY - spriteHeight - 4);
   });
 
   it("draws a complete tool cell in a 38-pixel area centered in a 44-pixel canvas", () => {
