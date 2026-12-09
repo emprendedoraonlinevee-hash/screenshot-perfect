@@ -28,7 +28,7 @@ export const ASSETS = {
   CHAR_OUTFIT_OVERALLS: { url: '/assets/outfit_overalls.png', width: 68, height: 68 },
   CHAR_OUTFIT_DRESS: { url: '/assets/outfit_dress.png', width: 68, height: 68 },
   CHAR_HAIR_PIGTAILS: { url: '/assets/hair_pigtails.png', width: 68, height: 68 },
-  CHAR_HAIR_LONG: { url: '/assets/hair_long.png', width: 68, height: 68 },
+  CHAR_HAIR_LONG: { url: '/assets/hair_long_v2.png', width: 68, height: 68 },
   CHAR_HAIR_BUNS: { url: '/assets/hair_buns.png', width: 68, height: 68 },
   CHAR_HAIR_SHORT: { url: '/assets/hair_short.png', width: 68, height: 68 },
   CHAR_HAIR_MESSY: { url: '/assets/hair_messy.png', width: 68, height: 68 },
