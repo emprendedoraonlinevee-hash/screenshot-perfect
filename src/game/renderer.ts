@@ -127,7 +127,8 @@ export class Renderer {
       const treeLeft=x+w/2-ASSETS.TREE.width/2;const scale=ASSETS.TREE.height/1200;
       const drawX=stumped?treeLeft+TREE_STUMP_OFFSET_PX*scale:treeLeft;
       if(sprite?.complete&&sprite.naturalWidth){const baseY=y+h;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sprite,drawX,baseY-size.height,size.width,size.height);}
-      if(stumped)this.tag(c,formatTime(e.stumpUntil!-s.clock),x+w/2,y-8,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
+      // El contador va justo encima del tocón (caja a 2 px de su borde superior).
+      if(stumped)this.tag(c,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,y+h-size.height-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
