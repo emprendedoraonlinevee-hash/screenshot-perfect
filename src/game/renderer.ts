@@ -176,9 +176,6 @@ export class Renderer {
           const bounce=Math.sin(progress*Math.PI)*3.5;
           const playerX=s.player.x+dx/length*bounce,playerY=s.player.y+dy/length*bounce;
           this.avatar(c,playerX,playerY,avatar,{...frame,frameCol:0});
-          const handX=playerX+(frame.frameRow===2?-15:15),handY=playerY-32;
-          const size=28,rotation=(-25+50*Math.sin(progress*Math.PI))*Math.PI/180;
-          this.drawToolSprite(c,playerAction.toolCol,1,handX-size/2,handY-size/2,size,rotation);
         }else this.avatar(c,s.player.x,s.player.y,avatar,frame);
       }
     }

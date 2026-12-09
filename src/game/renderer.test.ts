@@ -124,4 +124,25 @@ describe("Renderer sprite smoothing", () => {
     expect(context.imageSmoothingEnabled).toBe(true);
     expect(context.imageSmoothingQuality).toBe("high");
   });
+
+  it("moves the avatar during a tool action without drawing the tool on its body", () => {
+    const renderer = new Renderer();
+    const context = createContext();
+    const state = initialState(0);
+    state.entities = [];
+    const drawAvatar = vi.spyOn(renderer, "avatar");
+    const drawToolSprite = vi.spyOn(renderer, "drawToolSprite");
+
+    renderer.draw(context, state, 80, null, false, new Map(), {
+      toolCol: 1,
+      startedAt: 0,
+      duration: 320,
+      targetX: state.player.x,
+      targetY: state.player.y + 1,
+    });
+
+    expect(drawAvatar).toHaveBeenCalled();
+    expect(drawAvatar.mock.calls[0]?.[2]).not.toBe(state.player.y);
+    expect(drawToolSprite).not.toHaveBeenCalled();
+  });
 });

@@ -83,3 +83,19 @@ describe('GameEngine camera controls', () => {
     expect(engine.dragStart).toBeNull();
   });
 });
+
+describe('GameEngine tool actions', () => {
+  it('keeps axe impact particles at the tree while starting the avatar action', () => {
+    const { engine, state } = createEngine('axe');
+    const tree = state.entities.find(entity => entity.id === 'tree1');
+    if (!tree) throw new Error('Missing tree in initial state');
+
+    engine.performAction(tree);
+
+    expect(engine.playerAction?.toolCol).toBe(1);
+    expect(engine.particles.length).toBeGreaterThan(0);
+    expect(engine.particles.every(particle =>
+      particle.x === tree.x + tree.w / 2 && particle.y === tree.y + tree.h / 2,
+    )).toBe(true);
+  });
+});
