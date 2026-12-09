@@ -12,12 +12,12 @@ export const ASSETS = {
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
   STONE_STOVE: { url: null, width: 100, height: 90 },
-  // baseInset: distancia del suelo visible al borde inferior del fotograma. footprintW: ancho de la caja de colisión.
+  // baseInset: distancia del suelo visible al borde inferior del fotograma. topInset: distancia del borde superior visible al borde superior del fotograma. footprintW: ancho de la caja de colisión.
   // Tiras de 3 estados (carrito lleno, vacío, sin carrito) de izquierda a derecha. width/height = un fotograma.
-  MINE_T1: { url: '/assets/mineria/mina_metal.png', width: 130, height: 217.67, frames: 3, baseInset: 66.0, footprintW: 90 },
-  MINE_T2: { url: '/assets/mineria/mina_carbon.png', width: 130, height: 217.61, frames: 3, baseInset: 65.3, footprintW: 90 },
-  MINE_T3: { url: '/assets/mineria/mina_oro.png', width: 130, height: 217.67, frames: 3, baseInset: 65.5, footprintW: 90 },
-  MINE_T4: { url: '/assets/mineria/mina_voidtonium.png', width: 130, height: 217.79, frames: 3, baseInset: 65.7, footprintW: 90 },
+  MINE_T1: { url: '/assets/mineria/mina_metal.png', width: 130, height: 217.67, frames: 3, baseInset: 66.0, footprintW: 90, topInset: 45.07 },
+  MINE_T2: { url: '/assets/mineria/mina_carbon.png', width: 130, height: 217.61, frames: 3, baseInset: 65.3, footprintW: 90, topInset: 45.24 },
+  MINE_T3: { url: '/assets/mineria/mina_oro.png', width: 130, height: 217.67, frames: 3, baseInset: 65.5, footprintW: 90, topInset: 44.78 },
+  MINE_T4: { url: '/assets/mineria/mina_voidtonium.png', width: 130, height: 217.79, frames: 3, baseInset: 65.7, footprintW: 90, topInset: 44.98 },
   WINDMILL: { url: null, width: 150, height: 210 },
   FOUNTAIN: { url: null, width: 130, height: 110 },
   NPC_BETO: { url: '/assets/npc_beto.png', width: 46.6, height: 68 },
@@ -44,7 +44,7 @@ export const ASSETS = {
   CHAR_HAIR_SHORT: { url: '/assets/hair_short.png', width: 68, height: 68 },
   CHAR_HAIR_MESSY: { url: '/assets/hair_messy.png', width: 68, height: 68 },
   TOOLS_SHEET: { url: '/assets/tools_sheet.png', width: 32, height: 32 },
-} satisfies Record<string, { url: string | null; width: number; height: number; frames?: number; baseInset?: number; footprintW?: number }>;
+} satisfies Record<string, { url: string | null; width: number; height: number; frames?: number; baseInset?: number; footprintW?: number; topInset?: number }>;
 export type AssetKey = keyof typeof ASSETS;
 /** Borde izquierdo del tocón dentro de arbol_t1.png, en píxeles del PNG (recorte exacto). */
 export const TREE_STUMP_OFFSET_PX = 249;

@@ -26,6 +26,8 @@ describe('tree sprites', () => {
       expect(ASSETS[key].baseInset).toBeGreaterThan(60);
       expect(ASSETS[key].baseInset).toBeLessThan(70);
       expect(ASSETS[key].footprintW).toBe(90);
+      expect(ASSETS[key].topInset).toBeGreaterThan(40);
+      expect(ASSETS[key].topInset).toBeLessThan(50);
     }
   });
 });
