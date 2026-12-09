@@ -42,9 +42,9 @@ export function initialState(now = Date.now()): GameState {
   return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 22, 15)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
-  if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed);
+  if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
   if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 510, 560, 80, 100, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 420, 395, 32, 48, 22, 15), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', 675, 330, 100, 90, 90, 30)];
-  if (s.scene === 'SUNVILLE') return [entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1640, 330, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
+  if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 22, 15)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1640, 330, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
   if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 270, 345, 32, 48, 22, 15), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 520, 345, 32, 48, 22, 15), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 760, 345, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
@@ -115,11 +115,12 @@ export const QUESTS = [
   { title:'Tesoros bajo la tierra', npc:'Beto', text:'Coloca el kit minero y extrae metal con el pico. Vuelve con Beto.', task:'Obtener metal T1', total:5 },
   { title:'Manos a la obra', npc:'Beto', text:'Compra las dos mesas a Luis en el mercado y colócalas en tu Speck.', task:'Colocar mesas de trabajo', total:2 },
   { title:'Tu aventura empieza aquí', npc:'Sunville', text:'Elige tu nombre y descubre los pedidos de tus vecinos.', task:'Comenzar tu aventura', total:1 },
+  { title:'Recarga tu energía', npc:'Beto', text:'Beto se ha mudado junto a la fuente de Sunville. Acércate, haz clic en ella con E y recarga tu energía.', task:'Recargar energía en la fuente', total:1 },
 ];
 export function questProgress(s: GameState) { switch(s.quest) { case 1:return s.planted; case 2:return s.watered; case 3:return s.harvested; case 4:return count(s,'wood'); case 5:return s.stoveWood; case 6:return count(s,'cake'); case 7:return count(s,'wheat'); case 8:return count(s,'flour'); case 9:return count(s,'metal'); case 10:return s.entities.filter(e=>!e.removed&&(e.asset==='FORGE'||e.asset==='CARPENTRY')).length; default:return 0; } }
 /** Tras colocar las mesas de trabajo se completa el paso 10 del tutorial. */
 export function advanceAfterPlacement(s: GameState) { if(s.quest===10&&s.entities.some(e=>e.asset==='FORGE')&&s.entities.some(e=>e.asset==='CARPENTRY')) s.quest=11; }
-export function questAvailable(s: GameState, id: string) { if(id==='rita') return s.quest>=4 && s.quest<=6 && (!s.accepted || questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); if(id!=='beto')return false; if(s.quest===3 && !s.accepted) return s.entities.filter(e=>e.crop==='strawberry'&&ready(e,s)).length===4; return [1,2,3,7,8,9,10].includes(s.quest)&&(!s.accepted||questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); }
+export function questAvailable(s: GameState, id: string) { if(id==='rita') return s.quest>=4 && s.quest<=6 && (!s.accepted || questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); if(id!=='beto')return false; if(s.quest===3 && !s.accepted) return s.entities.filter(e=>e.crop==='strawberry'&&ready(e,s)).length===4; return [1,2,3,7,8,9,10,12].includes(s.quest)&&(!s.accepted||questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); }
 export interface Dialogue { speaker: string; text: string; action: string; apply: () => void }
 export function talk(s: GameState, id: string): Dialogue {
   const response=(speaker:string,text:string,action='Entendido',apply=()=>{})=>({speaker,text,action,apply});
@@ -131,6 +132,7 @@ export function talk(s: GameState, id: string): Dialogue {
     if(s.quest===7&&count(s,'wheat')>=4)return response('Beto','¡Veo que tienes trigo! Ve a Sunville, busca el molino de viento, crea 2 sacos de harina y vuelve conmigo.','Descubrir Sunville',()=>{s.quest=8;s.accepted=true;note(s,'¡Sunville está desbloqueado!');});
     if(s.quest===8&&count(s,'flour')>=2)return response('Beto','¡Ya puedo preparar un pastel! Ahora aprende minería: toma este kit minero, colócalo en tu land y usa este pico.','Entregar 2 harinas',()=>{consume(s,'flour',2);addItem(s,'mine_kit',1);addItem(s,'pickaxe',1);s.quest=9;s.accepted=true;});
     if(s.quest===9&&count(s,'metal')>=5)return response('Beto','Has completado tu primera fase. Toma 1000 monedas de oro, ve al mercado de Sunville y compra 1 Mesa de Herrería y 1 Mesa de Carpintería, luego colócalas en tu Speck.','Recibir 1000 monedas',()=>{s.gold+=1000;s.quest=10;s.accepted=true;});
+    if(s.quest===12&&!s.accepted)return response('Beto','¡Bienvenido a Sunville! Me mudé junto a la fuente de energía. Acércate, haz clic en ella con E y recarga tu energía. Te daré 100 monedas cuando lo aprendas.','Entendido',()=>{s.accepted=true;});
     return response('Beto',s.quest===3?'Cosecha las cuatro fresas con tus tijeras y visita a Rita en casa.':s.quest>=11?'¡Qué gusto verte! El mundo es tuyo. Cuida tu granja y ayuda a nuestros vecinos.':QUESTS[s.quest-1]?.text??'¡Bienvenido a Sunville!');
   }
   if(s.quest===3&&s.harvested>=4&&id==='rita')return grant([['axe',1]],4,'Tengo antojo de pastel de fresas, pero necesito leña para encender la cocina. Toma este hacha y trae 2 de madera T1.','Rita');
@@ -221,9 +223,16 @@ export function deliverOrder(s: GameState, id: number, now: number): boolean {
   return true;
 }
 /** Inicio de la fase libre: nombre del jugador y apertura del tablero. */
-export function completeTutorial(s: GameState, name: string, now: number) {
-  s.name = name.trim() || s.name; s.quest = 12;
-  note(s, '¡El modo libre y los pedidos están disponibles!');
+export function completeTutorial(s: GameState, name: string) {
+  s.name = name.trim() || s.name; s.quest = 12; s.accepted = false;
+  note(s, 'Beto se ha mudado junto a la fuente de Sunville.');
+}
+/** Usa la fuente: recarga energía y agua. Si es la misión de Beto, la completa con 100 monedas y abre los pedidos. */
+export function useFountain(s: GameState, now: number) {
+  s.energy = 100; s.water = 20;
+  if (s.quest !== 12) { note(s, '¡Energía al 100% y regadera a 20/20!'); return; }
+  s.gold += 100; s.quest = 13; s.accepted = false;
+  note(s, '¡Aprendiste a recargar energía! Recibes 100 monedas.');
   startBoard(s, now);
 }
 /** Normaliza un guardado (p. ej. de versiones anteriores) con los campos nuevos. */
@@ -237,7 +246,7 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   s.board = Array.isArray(s.board) ? s.board : [];
   s.boardTimers = Array.isArray(s.boardTimers) ? s.boardTimers : [];
   s.boardSeq = typeof s.boardSeq === 'number' ? s.boardSeq : 0;
-  if (s.quest >= 12 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
+  if (s.quest >= 13 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
   // Minas guardadas con la caja antigua: se ajusta a la caja actual de su tira.
   for (const e of s.entities) if (e.asset.startsWith('MINE_')) { e.fw = footprintWidth(e.asset); e.fh = 24; }
   return s;
