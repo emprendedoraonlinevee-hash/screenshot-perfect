@@ -13,4 +13,12 @@ describe('tree sprites', () => {
     // El tocón es un recorte exacto en la posición 249 del árbol: su tronco debe coincidir.
     expect(TREE_STUMP_OFFSET_PX).toBe(249);
   });
+
+  it('mines use one sprite sheet with three equal states and keep the base anchor', () => {
+    for (const key of ['MINE_T1', 'MINE_T2', 'MINE_T3', 'MINE_T4'] as const) {
+      expect(ASSETS[key].url).toMatch(/^\/assets\/mineria\/mina_.+\.png$/);
+      expect(ASSETS[key].frames).toBe(3);
+      expect(ASSETS[key].width).toBe(130);
+    }
+  });
 });

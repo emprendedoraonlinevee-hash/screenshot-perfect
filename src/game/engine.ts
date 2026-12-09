@@ -83,19 +83,19 @@ export class GameEngine {
     const cx=clamp(this.origin.x-this.camera.x/z,loX,hiX),cy=clamp(this.origin.y-this.camera.y/z,loY,hiY);
     this.camera.x=(this.origin.x-cx)*z;this.camera.y=(this.origin.y-cy)*z;
   }
-  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable).find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
+  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')).find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
   goTo(e:Entity){this.target={x:e.x+e.w/2,y:e.y+e.h+38};}
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}
   cancel(){this.ghost=null;this.ghostItem=null;this.carried=null;this.state.selected=null;this.changed();}
   performAction(e:Entity):string {
     const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
-    const before={hits:e.hits,watered:e.watered,crop:e.crop,mineAt:s.mineAt,miningLevel:s.miningLevel,metal:count(s,'metal')};
+    const before={hits:e.hits,watered:e.watered,crop:e.crop,miningLevel:s.miningLevel};
     const result=action(s,e);
     const planted=(item==='strawberry_seed'||item==='wheat_seed')&&e.crop!==before.crop;
     const validToolAction=
       (toolCol===1&&e.hits!==before.hits)||
-      (toolCol===2&&(s.mineAt!==before.mineAt||s.miningLevel!==before.miningLevel||count(s,'metal')!==before.metal))||
+      (toolCol===2&&s.miningLevel!==before.miningLevel)||
       (toolCol===3&&e.watered!==before.watered)||
       (toolCol===4&&e.crop!==before.crop);
     if(validToolAction&&toolCol!==undefined&&toolCol>0){

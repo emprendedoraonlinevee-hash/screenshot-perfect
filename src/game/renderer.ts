@@ -1,5 +1,5 @@
 import { ASSETS, TREE_STUMP_OFFSET_PX } from '../config/assets';
-import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
+import { bounds, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const HOUSE_VISIBLE_BASE_RATIO=1080/1200; // Excludes the PNG's 120 transparent rows below the visible base.
@@ -121,6 +121,13 @@ export class Renderer {
         c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
         c.drawImage(image,drawX,drawY,ASSETS.HOUSE.width,ASSETS.HOUSE.height);c.restore();return;
       }
+    }else if(e.asset.startsWith('MINE_')){
+      // Tira de 3 fotogramas: se recorta el fotograma del estado y se ancla en la base (y+h).
+      const cart=e.cart??'idle';const size:{width:number;height:number;frames?:number}=ASSETS[e.asset];const frames=size.frames??3;
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2,y+h-size.height,size.width,size.height);}
+      const top=y+h-size.height-12;
+      if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='idle'&&e.cartAt!==undefined)this.tag(c,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
+      c.restore();return;
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
       const stumped=e.stumpUntil!==undefined;const sprite=stumped?this.images.get('TREE_STUMP'):image;const size=stumped?ASSETS.TREE_STUMP:ASSETS.TREE;
@@ -137,7 +144,7 @@ export class Renderer {
       if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.tag(c,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
     } else if(e.asset==='HOUSE'){r(6,66,w-12,h-66,'#bd9160');r(13,75,w-26,h-80,'#d9b47a');for(let i=0;i<5;i++)r(13,79+i*14,w-26,2,'#b68a58');r(0,57,w,15,'#714b38');r(10,43,w-20,17,'#a9674a');r(25,29,w-50,17,'#b77a50');r(40,15,w-80,17,'#cb8957');r(57,4,w-114,15,'#db9b61');r(129,20,17,30,'#87634f');r(124,16,27,9,'#664c42');r(68,105,36,51,'#6c5542');r(73,110,26,46,'#896b4a');r(91,130,4,4,'#f3d183');for(const px of [27,120]){r(px,90,24,26,'#6c6654');r(px+3,93,18,20,'#a9d4cf');r(px+10,93,3,20,'#e9dbb3');r(px+3,103,18,3,'#e9dbb3');}r(56,h-2,61,8,'#c2b691');
     } else if(e.asset==='STONE_STOVE'){r(0,28,w,h-28,'#777e77');r(5,35,w-10,h-40,'#a0a49a');r(12,50,31,33,'#444d43');r(53,50,31,33,'#444d43');r(0,23,w,12,'#4f5c50');r(17,10,30,18,'#454d47');r(22,4,20,8,'#646c5d');r(62,17,24,8,'#313c32');if(s.fireUntil>s.clock){for(const px of [18,59]){r(px,65,18,12,'#d9863f');r(px+5,55+(Math.floor(time/150)%3)*3,8,20,'#f4c76c');}this.tag(c,formatTime(s.fireUntil-s.clock),x+w/2,y-18,'#f4c968');}if(s.cookAt)this.tag(c,s.cookAt>s.clock?formatTime(s.cookAt-s.clock):'¡Lista!',x+w/2,y-43,C.cream);
-    } else if(e.asset==='MINE_T1'){r(15,25,100,73,'#727a70');r(0,49,130,49,'#8f9586');r(26,9,64,65,'#a4aa98');r(30,38,72,60,'#5d675d');r(40,49,50,49,'#35473e');r(29,35,73,12,'#a98355');r(29,47,10,51,'#92744c');r(93,47,10,51,'#92744c');if(s.mineAt)this.tag(c,s.mineAt>s.clock?formatTime(s.mineAt-s.clock):'Recoger metal',x+w/2,y-15,C.cream);
+
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt)this.tag(c,s.millAt>s.clock?formatTime(s.millAt-s.clock):'¡Listo!',x+w/2,y-15,C.cream);
     } else if(e.asset==='DOOR'){r(0,15,w,h-15,'#b4a37c');r(0,3,w,18,'#7d8b6b');r(8,24,w-16,h-24,'#d7c89e');r(w/2-18,h-54,36,54,'#7b7355');r(w/2-12,h-47,24,47,'#9a8962');r(w/2+6,h-30,4,5,'#ead19a');if(e.id!=='exit'){r(8,35,w-16,24,'#eee2b9');this.text(c,e.id==='pets'?'ANIMALES':e.id==='market'?'MERCADO':'BANCO',x+w/2,y+51,C.dark,10);}
