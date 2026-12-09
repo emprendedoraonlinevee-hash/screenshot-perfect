@@ -39,7 +39,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Luis', text: 'Dame 6 de metal T1, por favor.', items: [['metal', 6]], gold: 110, xp: 30 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 56, 48, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
@@ -249,8 +249,8 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   if (s.quest >= 13 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
   // Minas guardadas con la caja antigua: se ajusta a la caja actual de su tira.
   for (const e of s.entities) if (e.asset.startsWith('MINE_')) { e.fw = footprintWidth(e.asset); e.fh = 24; }
-  // Parcelas y NPC con caja sólida: se actualiza también en guardados antiguos.
-  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = e.w; e.fh = e.h; e.solid = true; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
+  // Parcelas caminables (suelo) y NPC con caja sólida; también se corrige en guardados antiguos.
+  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = 0; e.fh = 0; e.solid = false; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
   return s;
 }
 

@@ -182,7 +182,9 @@ export class Renderer {
       if(s.scene==='SPECK_EXTERIOR'){this.rect(c,475,380,40,85,'#c3ba8290');this.rect(c,490,552,187,35,'#c3ba8270');}else{this.rect(c,350,360,390,230,'#c9c5a0');this.rect(c,370,377,350,195,'#d6d0ad');}}
     if(s.scene==='SUNVILLE')this.drawPlaza(c,time);
     type Row={baseY:number;e?:Entity;p?:RemotePlayer;self?:boolean};
-    const list:Row[]=sceneEntities(s).map(e=>({baseY:e.y+e.h,e}));
+    // Las parcelas son suelo: se dibujan antes que todo lo ordenado por base, así el personaje siempre camina por encima.
+    for(const e of sceneEntities(s))if(e.id.startsWith('plot'))this.drawEntity(c,e,s,time);
+    const list:Row[]=sceneEntities(s).filter(e=>!e.id.startsWith('plot')).map(e=>({baseY:e.y+e.h,e}));
     for(const p of s.remotePlayers)list.push({baseY:p.y,p});
     list.push({baseY:s.player.y,self:true});list.sort((a,b)=>a.baseY-b.baseY);
     for(const row of list) {
