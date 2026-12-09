@@ -46,6 +46,18 @@ describe('GameEngine camera controls', () => {
     expect(engine.camera.zoom).toBe(4.2);
   });
 
+  it('keeps the selected zoom when entering the house and traveling to Sunville', () => {
+    const { engine, state } = createEngine();
+    engine.zoom(3.2);
+    state.scene = 'HOUSE_INTERIOR';
+    engine.updateCamera(1 / 60);
+    expect(engine.camera.zoom).toBe(3.2);
+
+    state.scene = 'SUNVILLE';
+    engine.updateCamera(1 / 60);
+    expect(engine.camera.zoom).toBe(3.2);
+  });
+
   it('only pans after an empty-area left drag exceeds six pixels', () => {
     const { engine, state } = createEngine();
     const point = emptyScreenPoint(engine, state);

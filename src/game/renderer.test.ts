@@ -28,6 +28,17 @@ describe("Renderer sprite smoothing", () => {
     expect(context.imageSmoothingQuality).toBe("high");
   });
 
+  it("can draw the complete cell for responsive hotbar scaling", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 1000, naturalHeight: 600 } as HTMLImageElement;
+    renderer.images.set("TOOLS_SHEET", image);
+    const context = createContext();
+
+    renderer.drawToolSprite(context, 4, 1, 0, 0, 44, 0, 0);
+
+    expect(context.drawImage).toHaveBeenCalledWith(image, 800, 200, 200, 200, 0, 0, 44, 44);
+  });
+
   it("enables high-quality smoothing when drawing avatar layers", () => {
     const renderer = new Renderer();
     const context = createContext();

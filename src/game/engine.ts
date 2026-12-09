@@ -72,7 +72,7 @@ export class GameEngine {
   /** Sigue suavemente al jugador en mapas grandes y mantiene la vista dentro de los límites. */
   updateCamera(dt:number){
     const s=this.state;const m=mapSize(s.scene);
-    if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.zoom=DEFAULT_ZOOM;this.camera.x=0;this.camera.y=0;this.cameraFollowOffset={x:0,y:0};}
+    if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.x=0;this.camera.y=0;this.cameraFollowOffset={x:0,y:0};}
     if(this.panning)return;
     if(!m.follow){this.origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y};this.followScene=null;return;}
     const z=this.baseScale*this.camera.zoom;const halfW=this.width/2/z,halfH=this.height/2/z;

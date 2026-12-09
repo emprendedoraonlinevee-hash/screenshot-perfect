@@ -43,13 +43,13 @@ export class Renderer {
   }
   rect(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
   text(c:CanvasRenderingContext2D,text:string,x:number,y:number,color=C.dark,size=12){c.font=`${size}px "DM Sans", sans-serif`;c.fillStyle=color;c.textAlign='center';c.fillText(text,x,y);}
-  drawToolSprite(c:CanvasRenderingContext2D,col:ToolColumn,row:0|1,x:number,y:number,size:number,rotation=0){
+  drawToolSprite(c:CanvasRenderingContext2D,col:ToolColumn,row:0|1,x:number,y:number,size:number,rotation=0,inset=3){
     const image=this.images.get('TOOLS_SHEET');
     if(!image?.complete||!image.naturalWidth)return false;
-    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3,drawSize=size-6;
+    const sourceW=image.naturalWidth/5,sourceH=image.naturalHeight/3,drawSize=size-inset*2;
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     if(rotation){c.translate(x+size/2,y+size/2);c.rotate(rotation);c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,-drawSize/2,-drawSize/2,drawSize,drawSize);}
-    else c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,x+3,y+3,drawSize,drawSize);
+    else c.drawImage(image,col*sourceW,row*sourceH,sourceW,sourceH,x+inset,y+inset,drawSize,drawSize);
     c.restore();
     return true;
   }
@@ -121,7 +121,7 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[]){c.imageSmoothingEnabled=false;
+  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
     const inside=s.scene.endsWith('INTERIOR');this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);
