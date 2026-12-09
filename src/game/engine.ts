@@ -5,6 +5,18 @@ import { ASSETS, footprintWidth } from '../config/assets';
 const VIEW_CENTER = { x: 550, y: 440 };
 export const DEFAULT_ZOOM = 2.65;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Distancia máxima, desde la base del objeto, para usarlo sin estar encima de él. */
+const USE_RANGE = 50;
+/** Si el clic cae sobre varios objetos, la herramienta elige el que puede usar. */
+function toolApplies(item: Item | null, e: Entity): boolean {
+  if (item === 'axe') return e.asset === 'TREE';
+  if (item === 'pickaxe') return e.asset.startsWith('MINE_');
+  if (item === 'wood') return e.id === 'stove';
+  if (item === 'strawberry_seed' || item === 'wheat_seed' || item === 'water' || item === 'scissors') return e.id.startsWith('plot');
+  if (item === 'chicken') return e.asset === 'CHICKEN_COOP';
+  if (item === 'feed') return e.asset === 'COW' || e.asset === 'PIG';
+  return false;
+}
 export class GameEngine {
   renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:DEFAULT_ZOOM}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; private cameraFollowOffset={x:0,y:0}; dragStart:{pointerId:number;x:number;y:number;cameraX:number;cameraY:number}|null=null; panning=false; private suppressClick=false; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   get camera(){return this.cameraState;}
@@ -26,6 +38,8 @@ export class GameEngine {
   }
   /** Indica si el cursor está sobre el canvas (se desactiva al salir). */
   hovering=false;
+  /** Acción pendiente: el jugador camina hasta el objeto y la realiza al llegar a su alcance. */
+  pending:{entity:Entity;run:()=>void}|null=null;
   /** Entidad bajo el cursor, para mostrar sus relojes al pasar por encima. */
   hoverEntityId(): string|null {if(!this.hovering)return null;const p=this.mouse;const hit=[...sceneEntities(this.state)].reverse().find(e=>!e.removed&&p.x>=e.x&&p.x<=e.x+e.w&&p.y>=e.y-40&&p.y<=e.y+e.h);return hit?.id??null;}
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
@@ -91,7 +105,9 @@ export class GameEngine {
   goTo(e:Entity){this.target={x:e.x+e.w/2,y:e.y+e.h+38};}
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}
-  cancel(){this.ghost=null;this.ghostItem=null;this.carried=null;this.state.selected=null;this.changed();}
+  cancel(){this.ghost=null;this.ghostItem=null;this.carried=null;this.pending=null;this.state.selected=null;this.changed();}
+  /** Distancia desde el jugador a la base del objeto: dentro de alcance se puede usar sin estar encima. */
+  private near(e:Entity){return Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=USE_RANGE;}
   performAction(e:Entity):string {
     const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
     const before={hits:e.hits,watered:e.watered,crop:e.crop,miningLevel:s.miningLevel,cart:e.cart};
@@ -120,12 +136,18 @@ export class GameEngine {
     if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried)Object.assign(this.carried,{x:test.x,y:test.y});else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
-    const hit=sceneEntities(s).sort((a,b)=>(b.y+b.h)-(a.y+a.h)).find(e=>x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h);
-    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}else if(hit.movable||hit.id==='stove'){note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);}else if(Math.hypot(hit.x+hit.w/2-s.player.x,hit.y+hit.h-this.state.player.y)<=50)this.interact(hit);else this.goTo(hit);this.changed();return;}
+    const under=sceneEntities(s).filter(e=>x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h).sort((a,b)=>(b.y+b.h)-(a.y+a.h));
+    const hit=under.find(e=>toolApplies(item,e))??under[0];
+    this.pending=null;
+    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
+      else if(hit.movable||hit.id==='stove'){const act=()=>{note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);};if(this.near(hit))act();else{this.goTo(hit);this.pending={entity:hit,run:act};}}
+      else if(this.near(hit))this.interact(hit);else this.goTo(hit);
+      this.changed();return;}
     this.target={x,y};
   }
   start(){this.resize();this.stopped=false;this.last=performance.now();this.fpsAt=this.last;const loop=(now:number)=>{if(this.stopped)return;const dt=Math.min((now-this.last)/1000,.05);this.last=now;const s=this.state;updateTime(s,Date.now());let dx=0,dy=0;
       if(s.avatar){if(this.keys.has('w')||this.keys.has('arrowup'))dy--;if(this.keys.has('s')||this.keys.has('arrowdown'))dy++;if(this.keys.has('a')||this.keys.has('arrowleft'))dx--;if(this.keys.has('d')||this.keys.has('arrowright'))dx++;if(dx||dy)this.target=null;else if(this.target){const tx=this.target.x-s.player.x,ty=this.target.y-s.player.y,d=Math.hypot(tx,ty);if(d<5)this.target=null;else{dx=tx/d;dy=ty/d;}}const len=Math.hypot(dx,dy)||1;movePlayer(s,dx/len*150*dt,dy/len*150*dt);}
+      if(this.pending){if(this.near(this.pending.entity)){const p=this.pending;this.pending=null;this.target=null;p.run();this.changed();}else if(!this.target)this.pending=null;}
       const playerFrame=this.updateAvatarAnimation('player',s.player.x,s.player.y,now);
       if(this.playerAction){
         const progress=(now-this.playerAction.startedAt)/this.playerAction.duration;
