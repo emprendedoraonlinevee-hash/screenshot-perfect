@@ -5,7 +5,9 @@ import { ASSETS } from '../config/assets';
 const VIEW_CENTER = { x: 550, y: 440 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; camera={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; private cameraState={x:0,y:0,zoom:1.6}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  get camera(){return this.cameraState;}
+  set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:1.6};}
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
   private updateAvatarAnimation(id:string,x:number,y:number,now:number):AvatarFrame {
     const previous=this.avatarAnimation.get(id);
