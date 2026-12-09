@@ -32,6 +32,9 @@ export interface ActionParticle {
 export class Renderer {
   private static imageCache = new Map<string,HTMLImageElement>();
   images = Renderer.imageCache;
+  static cachePreloadedImages(images: ReadonlyMap<string,HTMLImageElement>) {
+    for(const [key,image] of images)Renderer.imageCache.set(key,image);
+  }
   constructor() {
     for(const [key,a] of Object.entries(ASSETS)) {
       if(a.url && !Renderer.imageCache.has(key)) {

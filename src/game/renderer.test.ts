@@ -16,6 +16,15 @@ function createContext() {
 }
 
 describe("Renderer sprite smoothing", () => {
+  it("uses the image objects prepared by the asset preloader", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement;
+
+    Renderer.cachePreloadedImages(new Map([["NPC_BETO", image]]));
+
+    expect(renderer.images.get("NPC_BETO")).toBe(image);
+  });
+
   it.each([
     ["PET_SHOP_INTERIOR", "seller", "NPC_ANIMALS"],
     ["BANK_INTERIOR", "banker", "NPC_BANKER"],
