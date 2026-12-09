@@ -23,5 +23,14 @@ export const ASSETS = {
   FORGE: { url: null, width: 88, height: 68 },
   CARPENTRY: { url: null, width: 88, height: 68 },
   DOOR: { url: null, width: 100, height: 120 },
+  CHAR_BODY_BOY: { url: '/assets/body_boy.png', width: 48, height: 48 },
+  CHAR_BODY_GIRL: { url: '/assets/body_girl.png', width: 48, height: 48 },
+  CHAR_OUTFIT_OVERALLS: { url: '/assets/outfit_overalls.png', width: 48, height: 48 },
+  CHAR_OUTFIT_DRESS: { url: '/assets/outfit_dress.png', width: 48, height: 48 },
+  CHAR_HAIR_PIGTAILS: { url: '/assets/hair_pigtails.png', width: 48, height: 48 },
+  CHAR_HAIR_LONG: { url: '/assets/hair_long.png', width: 48, height: 48 },
+  CHAR_HAIR_BUNS: { url: '/assets/hair_buns.png', width: 48, height: 48 },
+  CHAR_HAIR_SHORT: { url: '/assets/hair_short.png', width: 48, height: 48 },
+  CHAR_HAIR_MESSY: { url: '/assets/hair_messy.png', width: 48, height: 48 },
 } satisfies Record<string, { url: string | null; width: number; height: number }>;
 export type AssetKey = keyof typeof ASSETS;

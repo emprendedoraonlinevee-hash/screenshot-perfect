@@ -5,8 +5,22 @@ export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; p
   hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
   water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, forge: { name: 'Mesa de herrería', icon: '⚒️', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
 };
-export interface Avatar { preset: 'boy' | 'girl'; skin: string; hair: string; shirt: string; style: number }
-export const DEFAULT_AVATAR: Avatar = { preset: 'boy', skin: '#e6ad7c', hair: '#55382b', shirt: '#d88b3b', style: 0 };
+export type AvatarGender = 'boy' | 'girl';
+export type OutfitStyle = 'overalls' | 'dress';
+export type HairStyle = 'short' | 'messy' | 'pigtails' | 'long' | 'buns';
+export interface Avatar {
+  gender: AvatarGender;
+  skinColor: string;
+  outfitStyle: OutfitStyle;
+  outfitColor: string;
+  hairStyle: HairStyle;
+  hairColor: string;
+}
+export interface AvatarFrame { frameRow: 0 | 1 | 2 | 3; frameCol: 0 | 1 | 2 | 3 }
+export const DEFAULT_AVATAR: Avatar = {
+  gender: 'boy', skinColor: 'default', outfitStyle: 'overalls', outfitColor: '#d88b3b',
+  hairStyle: 'short', hairColor: '#55382b',
+};
 export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number }
 /** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
@@ -184,10 +198,30 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   const r = raw as Partial<GameState>;
   if (r.version !== 1 || !Array.isArray(r.entities)) return null;
   const s = { ...initialState(now), ...r, selected: null, remotePlayers: [], clock: now } as GameState;
+  s.avatar = normalizeAvatar(r.avatar);
   s.xp = typeof s.xp === 'number' ? s.xp : 0;
   s.board = Array.isArray(s.board) ? s.board : [];
   s.boardTimers = Array.isArray(s.boardTimers) ? s.boardTimers : [];
   s.boardSeq = typeof s.boardSeq === 'number' ? s.boardSeq : 0;
   if (s.quest >= 12 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
   return s;
+}
+
+function normalizeAvatar(raw: unknown): Avatar | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const value = raw as Partial<Avatar> & {
+    preset?: unknown; skin?: unknown; hair?: unknown; shirt?: unknown; style?: unknown;
+  };
+  const gender: AvatarGender = value.gender === 'girl' || value.preset === 'girl' ? 'girl' : 'boy';
+  const legacyHair: HairStyle = value.style === 1 ? 'long' : value.style === 2 ? 'messy' : 'short';
+  return {
+    gender,
+    skinColor: typeof value.skinColor === 'string' ? value.skinColor : typeof value.skin === 'string' ? value.skin : 'default',
+    outfitStyle: value.outfitStyle === 'dress' || value.outfitStyle === 'overalls'
+      ? value.outfitStyle : gender === 'girl' ? 'dress' : 'overalls',
+    outfitColor: typeof value.outfitColor === 'string' ? value.outfitColor : typeof value.shirt === 'string' ? value.shirt : DEFAULT_AVATAR.outfitColor,
+    hairStyle: value.hairStyle === 'short' || value.hairStyle === 'messy' || value.hairStyle === 'pigtails' || value.hairStyle === 'long' || value.hairStyle === 'buns'
+      ? value.hairStyle : gender === 'girl' && value.style === 1 ? 'pigtails' : legacyHair,
+    hairColor: typeof value.hairColor === 'string' ? value.hairColor : typeof value.hair === 'string' ? value.hair : DEFAULT_AVATAR.hairColor,
+  };
 }

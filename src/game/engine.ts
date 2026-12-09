@@ -1,12 +1,26 @@
 import { Renderer } from './renderer';
-import { action, advanceAfterPlacement, canEdit, canPlace, consume, entity, ITEMS, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { action, advanceAfterPlacement, canEdit, canPlace, consume, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; camera={x:0,y:0,zoom:1}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0;
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; camera={x:0,y:0,zoom:1}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
+  private updateAvatarAnimation(id:string,x:number,y:number,now:number):AvatarFrame {
+    const previous=this.avatarAnimation.get(id);
+    if(!previous){const initial={x,y,frameRow:0 as const,frameCol:0 as const,frameAt:now,moving:false};this.avatarAnimation.set(id,initial);return initial;}
+    const dx=x-previous.x,dy=y-previous.y,moving=Math.hypot(dx,dy)>.1;
+    const frameRow:AvatarFrame['frameRow']=moving?(Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0):previous.frameRow;
+    let frameCol:AvatarFrame['frameCol']=previous.frameCol;
+    let frameAt=previous.frameAt;
+    if(!moving)frameCol=0;
+    else if(!previous.moving||frameRow!==previous.frameRow){frameCol=0;frameAt=now;}
+    else if(now-frameAt>=150){const steps=Math.floor((now-frameAt)/150);frameCol=((frameCol+steps)%4) as AvatarFrame['frameCol'];frameAt+=steps*150;}
+    const current={x,y,frameRow,frameCol,frameAt,moving};
+    this.avatarAnimation.set(id,current);
+    return current;
+  }
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
   world(clientX:number,clientY:number){const r=this.canvas.getBoundingClientRect();const z=this.baseScale*this.camera.zoom;return{x:(clientX-r.left-this.width/2-this.camera.x)/z+this.origin.x,y:(clientY-r.top-this.height/2-this.camera.y)/z+this.origin.y};}
   screen(x:number,y:number){const z=this.baseScale*this.camera.zoom;return{x:(x-this.origin.x)*z+this.width/2+this.camera.x,y:(y-this.origin.y)*z+this.height/2+this.camera.y};}
@@ -38,9 +52,11 @@ export class GameEngine {
   }
   start(){this.resize();this.stopped=false;this.last=performance.now();this.fpsAt=this.last;const loop=(now:number)=>{if(this.stopped)return;const dt=Math.min((now-this.last)/1000,.05);this.last=now;const s=this.state;updateTime(s,Date.now());let dx=0,dy=0;
       if(s.avatar){if(this.keys.has('w')||this.keys.has('arrowup'))dy--;if(this.keys.has('s')||this.keys.has('arrowdown'))dy++;if(this.keys.has('a')||this.keys.has('arrowleft'))dx--;if(this.keys.has('d')||this.keys.has('arrowright'))dx++;if(dx||dy)this.target=null;else if(this.target){const tx=this.target.x-s.player.x,ty=this.target.y-s.player.y,d=Math.hypot(tx,ty);if(d<5)this.target=null;else{dx=tx/d;dy=ty/d;}}const len=Math.hypot(dx,dy)||1;movePlayer(s,dx/len*150*dt,dy/len*150*dt);}
+      this.avatarFrames.set('player',this.updateAvatarAnimation('player',s.player.x,s.player.y,now));
+      for(const player of s.remotePlayers)this.avatarFrames.set(`remote:${player.id}`,this.updateAvatarAnimation(`remote:${player.id}`,player.x,player.y,now));
       if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
-      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.draw(c,s,now,this.ghost,this.debug);}
+      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames);}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);
     };this.frame=requestAnimationFrame(loop);
   }

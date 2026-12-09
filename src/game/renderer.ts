@@ -1,13 +1,48 @@
 import { ASSETS } from '../config/assets';
-import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type Entity, type GameState, type RemotePlayer } from './model';
+import { bounds, formatTime, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type RemotePlayer } from './model';
+import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
+const LAYER_ASSETS = {
+  body: { boy: 'CHAR_BODY_BOY', girl: 'CHAR_BODY_GIRL' },
+  outfit: { overalls: 'CHAR_OUTFIT_OVERALLS', dress: 'CHAR_OUTFIT_DRESS' },
+  hair: { short: 'CHAR_HAIR_SHORT', messy: 'CHAR_HAIR_MESSY', pigtails: 'CHAR_HAIR_PIGTAILS', long: 'CHAR_HAIR_LONG', buns: 'CHAR_HAIR_BUNS' },
+} as const;
+const IDLE_FRAME: AvatarFrame = { frameRow: 0, frameCol: 0 };
 export class Renderer {
-  images = new Map<string,HTMLImageElement>();
-  constructor() { for(const [key,a] of Object.entries(ASSETS)) if(a.url) {const image=new Image();image.src=a.url;image.onload=()=>this.images.set(key,image);} }
+  private static imageCache = new Map<string,HTMLImageElement>();
+  images = Renderer.imageCache;
+  constructor() {
+    for(const [key,a] of Object.entries(ASSETS)) {
+      if(a.url && !Renderer.imageCache.has(key)) {
+        const image=new Image();
+        image.src=a.url;
+        Renderer.imageCache.set(key,image);
+      }
+    }
+  }
   rect(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
   text(c:CanvasRenderingContext2D,text:string,x:number,y:number,color=C.dark,size=12){c.font=`${size}px "DM Sans", sans-serif`;c.fillStyle=color;c.textAlign='center';c.fillText(text,x,y);}
-  avatar(c:CanvasRenderingContext2D,x:number,y:number,a:Avatar,step=0,scale=1){c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale);const r=(x:number,y:number,w:number,h:number,color:string)=>this.rect(c,x,y,w,h,color);
-    r(-9,-3,18,5,'#33433325');r(-9,-10,7,9,'#453e37');r(2,-10+step,7,9,'#453e37');r(-10,-26,20,17,a.shirt);r(-15,-24,5,14,a.skin);r(10,-24,5,14,a.skin);r(-10,-42,20,17,a.skin);r(-12,-46,24,10,a.hair);r(-12,-40,5,11,a.hair);if(a.style===1||a.preset==='girl'){r(8,-40,6,22,a.hair);r(-13,-40,5,20,a.hair);}if(a.style===2)r(-7,-51,15,6,a.hair);r(-5,-35,3,3,'#3f302b');r(4,-35,3,3,'#3f302b');r(-1,-29,4,2,'#ba7658');r(-8,-21,16,2,'#ffffff35');c.restore();
+  avatar(c:CanvasRenderingContext2D,x:number,baseY:number,a:Avatar,frame:AvatarFrame=IDLE_FRAME,scale=1){
+    c.save();
+    c.imageSmoothingEnabled=false;
+    const destW=48*scale,destH=48*scale,destX=Math.round(x-destW/2),destY=Math.round(baseY-destH);
+    const layers=[
+      [LAYER_ASSETS.body[a.gender],a.skinColor,'body'],
+      [LAYER_ASSETS.outfit[a.outfitStyle],a.outfitColor,'outfit'],
+      [LAYER_ASSETS.hair[a.hairStyle],a.hairColor,'hair'],
+    ] as const;
+    for(const [key,color,layerType] of layers){
+      const image=this.images.get(key);
+      if(!image?.complete||!image.naturalWidth)continue;
+      const sheet=getProcessedLayerSheet(image,color,layerType);
+      const sourceW=sheet.width/4,sourceH=sheet.height/4;
+      c.drawImage(sheet,frame.frameCol*sourceW,frame.frameRow*sourceH,sourceW,sourceH,destX,destY,destW,destH);
+    }
+    c.restore();
+  }
+  private npcAvatar(c:CanvasRenderingContext2D,x:number,baseY:number,skin:string,hair:string,shirt:string,longHair=false){
+    c.save();c.translate(Math.round(x),Math.round(baseY));const r=(rx:number,ry:number,w:number,h:number,color:string)=>this.rect(c,rx,ry,w,h,color);
+    r(-9,-3,18,5,'#33433325');r(-9,-10,7,9,'#453e37');r(2,-10,7,9,'#453e37');r(-10,-26,20,17,shirt);r(-15,-24,5,14,skin);r(10,-24,5,14,skin);r(-10,-42,20,17,skin);r(-12,-46,24,10,hair);r(-12,-40,5,11,hair);if(longHair){r(8,-40,6,22,hair);r(-13,-40,5,20,hair);}r(-5,-35,3,3,'#3f302b');r(4,-35,3,3,'#3f302b');r(-1,-29,4,2,'#ba7658');r(-8,-21,16,2,'#ffffff35');c.restore();
   }
   drawEntity(c:CanvasRenderingContext2D,e:Entity,s:GameState,time:number,ghost=false){const {x,y,w,h}=e;const base=y+h;const image=this.images.get(e.asset);c.save();if(ghost)c.globalAlpha=.65;
     if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
@@ -18,7 +53,7 @@ export class Renderer {
     } else if(e.asset==='TREE'&&e.stumpUntil!==undefined){r(18,h-44,64,44,'#8c6345');r(18,h-44,64,8,'#a77b4d');r(30,h-36,40,3,'#c29c73');r(38,h-28,24,3,'#c29c73');r(14,h-6,72,6,'#5b814b');this.tag(c,formatTime(e.stumpUntil-s.clock),x+w/2,y-8,C.cream);
     } else if(e.asset==='TREE'){r(40,h-55,21,55,'#785640');r(45,h-48,8,48,'#a77b4d');r(15,22,70,63,'#456d49');r(4,43,92,45,'#4f7950');r(21,8,60,35,'#648e54');r(13,29,70,40,'#739754');r(28,13,44,25,'#88a35b');r(18,60,67,17,'#5b814b');r(32,25,10,6,'#9bb46a');if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
     } else if(e.asset==='HOUSE'){r(6,66,w-12,h-66,'#bd9160');r(13,75,w-26,h-80,'#d9b47a');for(let i=0;i<5;i++)r(13,79+i*14,w-26,2,'#b68a58');r(0,57,w,15,'#714b38');r(10,43,w-20,17,'#a9674a');r(25,29,w-50,17,'#b77a50');r(40,15,w-80,17,'#cb8957');r(57,4,w-114,15,'#db9b61');r(129,20,17,30,'#87634f');r(124,16,27,9,'#664c42');r(68,105,36,51,'#6c5542');r(73,110,26,46,'#896b4a');r(91,130,4,4,'#f3d183');for(const px of [27,120]){r(px,90,24,26,'#6c6654');r(px+3,93,18,20,'#a9d4cf');r(px+10,93,3,20,'#e9dbb3');r(px+3,103,18,3,'#e9dbb3');}r(56,h-2,61,8,'#c2b691');
-    } else if(e.asset.startsWith('NPC_')){const a={preset:'boy',skin:'#e2ae80',hair:e.id==='beto'?'#695448':'#795146',shirt:e.id==='beto'?'#71908d':e.id==='rita'?'#b8756b':'#c2924f',style:e.id==='rita'?1:0} as Avatar;this.avatar(c,x+w/2,base,a);if(e.id==='beto'){r(-3,1,38,6,'#c9b179');r(5,-7,22,10,'#e1c58a');}if(questAvailable(s,e.id))this.tag(c,'!',x+w/2,y-27,'#f4c968',18);else if(e.id==='beto'||e.id==='rita')this.tag(c,'?',x+w/2,y-24,'#fff3d6',16);
+    } else if(e.asset.startsWith('NPC_')){this.npcAvatar(c,x+w/2,base,'#e2ae80',e.id==='beto'?'#695448':'#795146',e.id==='beto'?'#71908d':e.id==='rita'?'#b8756b':'#c2924f',e.id==='rita');if(e.id==='beto'){r(-3,1,38,6,'#c9b179');r(5,-7,22,10,'#e1c58a');}if(questAvailable(s,e.id))this.tag(c,'!',x+w/2,y-27,'#f4c968',18);else if(e.id==='beto'||e.id==='rita')this.tag(c,'?',x+w/2,y-24,'#fff3d6',16);
     } else if(e.asset==='STONE_STOVE'){r(0,28,w,h-28,'#777e77');r(5,35,w-10,h-40,'#a0a49a');r(12,50,31,33,'#444d43');r(53,50,31,33,'#444d43');r(0,23,w,12,'#4f5c50');r(17,10,30,18,'#454d47');r(22,4,20,8,'#646c5d');r(62,17,24,8,'#313c32');if(s.fireUntil>s.clock){for(const px of [18,59]){r(px,65,18,12,'#d9863f');r(px+5,55+(Math.floor(time/150)%3)*3,8,20,'#f4c76c');}this.tag(c,formatTime(s.fireUntil-s.clock),x+w/2,y-18,'#f4c968');}if(s.cookAt)this.tag(c,s.cookAt>s.clock?formatTime(s.cookAt-s.clock):'¡Lista!',x+w/2,y-43,C.cream);
     } else if(e.asset==='MINE_T1'){r(15,25,100,73,'#727a70');r(0,49,130,49,'#8f9586');r(26,9,64,65,'#a4aa98');r(30,38,72,60,'#5d675d');r(40,49,50,49,'#35473e');r(29,35,73,12,'#a98355');r(29,47,10,51,'#92744c');r(93,47,10,51,'#92744c');if(s.mineAt)this.tag(c,s.mineAt>s.clock?formatTime(s.mineAt-s.clock):'Recoger metal',x+w/2,y-15,C.cream);
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
@@ -42,7 +77,7 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean){c.imageSmoothingEnabled=false;
+  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map()){c.imageSmoothingEnabled=false;
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
     const inside=s.scene.endsWith('INTERIOR');this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);
@@ -56,8 +91,8 @@ export class Renderer {
     list.push({baseY:s.player.y,self:true});list.sort((a,b)=>a.baseY-b.baseY);
     for(const row of list) {
       if(row.e){this.drawEntity(c,row.e,s,time);if(debug&&row.e.solid){const f=footprint(row.e);c.strokeStyle='#ff6378';c.strokeRect(f.x,f.y,f.w,f.h);}}
-      else if(row.p){this.avatar(c,row.p.x,row.p.y,row.p.avatar,Math.sin(time/100+row.p.x)>0?1:0);this.tag(c,row.p.name,row.p.x,row.p.y-58,C.cream,11);}
-      else this.avatar(c,s.player.x,s.player.y,s.avatar??{preset:'boy',skin:'#e6ad7c',hair:'#55382b',shirt:'#d88b3b',style:0},Math.sin(time/100)>0?1:0);
+      else if(row.p){this.avatar(c,row.p.x,row.p.y,row.p.avatar,avatarFrames.get(`remote:${row.p.id}`)??IDLE_FRAME);this.tag(c,row.p.name,row.p.x,row.p.y-58,C.cream,11);}
+      else this.avatar(c,s.player.x,s.player.y,s.avatar??{gender:'boy',skinColor:'default',outfitStyle:'overalls',outfitColor:'#d88b3b',hairStyle:'short',hairColor:'#55382b'},avatarFrames.get('player')??IDLE_FRAME);
     }
     if(ghost)this.drawEntity(c,ghost,s,time,true);
   }
