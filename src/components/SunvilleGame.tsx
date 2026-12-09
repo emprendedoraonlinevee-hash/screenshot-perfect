@@ -10,6 +10,11 @@ import LoadingScreen from './LoadingScreen';
 const SCENES:Record<Scene,string>={SPECK_EXTERIOR:'Mi Speck',HOUSE_INTERIOR:'Mi casa',SUNVILLE:'Sunville',MARKET_INTERIOR:'Mercado',PET_SHOP_INTERIOR:'Tienda de animales',BANK_INTERIOR:'Banco'};
 const NPC_PORTRAITS:Record<string,keyof typeof ASSETS>={Beto:'NPC_BETO',Rita:'NPC_RITA',Luis:'NPC_LUIS',Marta:'NPC_MARTA',Oto:'NPC_OTO',Clara:'NPC_ANIMALS',Banquero:'NPC_BANKER'};
 const npcPortrait=(name:string)=>{const asset=NPC_PORTRAITS[name];return asset?ASSETS[asset].url:null;};
+const interactionAnchorY=(entity:Entity)=>{
+  if(entity.id==='house')return entity.y+entity.h-44;
+  if(entity.asset.startsWith('NPC_'))return entity.y+entity.h-ASSETS[entity.asset].height-14;
+  return entity.y-44;
+};
 function ToolSprite({item,row=0,fallback,size=44,hotbar=false,animationKey}:{item:Item;row?:0|1;fallback:string;size?:number;hotbar?:boolean;animationKey?:number}){
   const ref=useRef<HTMLCanvasElement>(null);const motionRef=useRef<HTMLSpanElement>(null);const [ready,setReady]=useState(false);const col=TOOL_COLUMNS[item];
   useEffect(()=>{setReady(false);if(col===undefined)return;const renderer=new Renderer();const image=renderer.images.get('TOOLS_SHEET');if(!image)return;let active=true;const draw=()=>{const canvas=ref.current,context=canvas?.getContext('2d');if(!active||!context)return;context.clearRect(0,0,size,size);context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';if(renderer.drawToolSprite(context,col,row,0,0,size,0,hotbar?0:3))setReady(true);};if(image.complete)draw();else image.addEventListener('load',draw,{once:true});return()=>{active=false;image.removeEventListener('load',draw);};},[col,row,size,hotbar]);
@@ -56,7 +61,7 @@ export default function SunvilleGame(){
     return()=>{game.stop();observer.disconnect();game.canvas.removeEventListener('wheel',wheel);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);clearInterval(timer);audio.current?.close();};
   },[assetsReady]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),4500);return()=>clearTimeout(timer);},[toast]);
-  const s=state.current;const q=QUESTS[Math.min(s.quest-1,10)]!;const progress=Math.min(questProgress(s),q.total);const near=engine.current?.findNear();const nearPoint=near?engine.current?.screen(near.x+near.w/2,near.id==='house'?near.y+near.h-44:near.y-44):null;
+  const s=state.current;const q=QUESTS[Math.min(s.quest-1,10)]!;const progress=Math.min(questProgress(s),q.total);const near=engine.current?.findNear();const nearPoint=near?engine.current?.screen(near.x+near.w/2,interactionAnchorY(near)):null;
   const clickCanvas=(e:React.MouseEvent<HTMLCanvasElement>)=>{if(engine.current?.consumeSuppressedClick())return;if(panel||dialog||!s.avatar)return;const p=engine.current?.world(e.clientX,e.clientY);if(p){engine.current?.click(p.x,p.y);setCursorClickVersion(version=>version+1);commit();}};
   const findNpc=()=>{if(q.npc==='Rita'&&s.scene==='SPECK_EXTERIOR'){const house=sceneEntities(s).find(e=>e.id==='house');if(house)engine.current?.goTo(house);}else{const npc=sceneEntities(s).find(e=>e.id===q.npc.toLowerCase());if(npc)engine.current?.goTo(npc);else note(s,`Busca a ${q.npc} en ${q.npc==='Rita'?'tu casa':'tu Speck'}.`);}refresh();};
   function reset(){clearLocalSave();state.current=initialState();if(engine.current){engine.current.state=state.current;engine.current.cancel();engine.current.camera={x:0,y:0,zoom:DEFAULT_ZOOM};}setPanel(null);setDialog(null);setName('');setOpenOrder(null);setSaveError(false);setSaveStatus('Partida reiniciada');refresh();}
