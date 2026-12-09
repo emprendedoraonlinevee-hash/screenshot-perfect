@@ -1,0 +1,27 @@
+/** Replace a null URL with a PNG; dimensions and footprints remain independent. */
+export const ASSETS = {
+  PLAYER: { url: null, width: 28, height: 44 },
+  HOUSE: { url: null, width: 170, height: 156 },
+  TREE: { url: null, width: 100, height: 140 },
+  PLOT_EMPTY: { url: null, width: 56, height: 48 },
+  PLOT_WET: { url: null, width: 56, height: 48 },
+  STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
+  WHEAT_GROWN: { url: null, width: 56, height: 64 },
+  STONE_STOVE: { url: null, width: 100, height: 90 },
+  MINE_T1: { url: null, width: 130, height: 98 },
+  WINDMILL: { url: null, width: 150, height: 210 },
+  FOUNTAIN: { url: null, width: 130, height: 110 },
+  NPC_BETO: { url: null, width: 32, height: 48 },
+  NPC_RITA: { url: null, width: 32, height: 48 },
+  NPC_LUIS: { url: null, width: 32, height: 48 },
+  NPC_MARTA: { url: null, width: 32, height: 48 },
+  NPC_OTO: { url: null, width: 32, height: 48 },
+  CHICKEN_COOP: { url: null, width: 90, height: 90 },
+  CHICKEN: { url: null, width: 24, height: 28 },
+  COW: { url: null, width: 70, height: 50 },
+  PIG: { url: null, width: 54, height: 40 },
+  FORGE: { url: null, width: 88, height: 68 },
+  CARPENTRY: { url: null, width: 88, height: 68 },
+  DOOR: { url: null, width: 100, height: 120 },
+} satisfies Record<string, { url: string | null; width: number; height: number }>;
+export type AssetKey = keyof typeof ASSETS;

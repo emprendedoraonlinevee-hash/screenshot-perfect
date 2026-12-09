@@ -1,0 +1,114 @@
+import type { AssetKey } from '../config/assets';
+export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
+export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'pickaxe' | 'metal' | 'forge' | 'carpentry' | 'coop' | 'chicken' | 'cow' | 'pig' | 'feed';
+export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
+  hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
+  water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, forge: { name: 'Mesa de herrería', icon: '⚒️', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
+};
+export interface Avatar { preset: 'boy' | 'girl'; skin: string; hair: string; shirt: string; style: number }
+export const DEFAULT_AVATAR: Avatar = { preset: 'boy', skin: '#e6ad7c', hair: '#55382b', shirt: '#d88b3b', style: 0 };
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number }
+export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; mineAt: number; miningLevel: number; bank: number; orders: number; clock: number; log: string[] }
+export const entity = (id: string, asset: AssetKey, label: string, x: number, y: number, w: number, h: number, fw: number, fh: number, movable = false): Entity => ({ id, asset, label, x, y, w, h, fw, fh, solid: fw > 0, movable });
+export function initialState(now = Date.now()): GameState {
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 22, 15)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', mineAt: 0, miningLevel: 1, bank: 0, orders: 0, clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+}
+export function sceneEntities(s: GameState): Entity[] {
+  if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed);
+  if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 510, 560, 80, 100, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 420, 395, 32, 48, 22, 15), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', 675, 330, 100, 90, 90, 30)];
+  if (s.scene === 'SUNVILLE') return [entity('fountain', 'FOUNTAIN', 'Fuente de energía', 475, 395, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 185, 225, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 700, 260, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 790, 475, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 250, 520, 100, 120, 90, 35)];
+  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 270, 345, 32, 48, 22, 15), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 520, 345, 32, 48, 22, 15), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 760, 345, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
+  if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
+  return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
+}
+export const count = (s: GameState, item: Item) => s.inventory[item] ?? 0;
+export function addItem(s: GameState, item: Item, n: number) { s.inventory[item] = count(s, item) + n; if (!s.hotbar.includes(item)) { const i = s.hotbar.indexOf(null); if (i >= 0) s.hotbar[i] = item; } }
+export function consume(s: GameState, item: Item, n = 1): boolean { if (count(s, item) < n) return false; s.inventory[item] = count(s, item) - n; if (count(s, item) === 0) { s.hotbar = s.hotbar.map(i => i === item ? null : i); if (s.selected === item) s.selected = null; } return true; }
+export function stacks(s: GameState, item: Item): number[] { let n = count(s, item); const result: number[] = []; while(n > 0) { result.push(Math.min(99,n)); n -= 99; } return result; }
+export function equip(s: GameState, item: Item) { if (!count(s, item)) return; if (!s.hotbar.includes(item)) { const slot = s.hotbar.indexOf(null); s.hotbar[slot < 0 ? 4 : slot] = item; } s.selected = s.selected === item ? null : item; }
+export function note(s: GameState, message: string) { s.log = [message, ...s.log].slice(0, 20); }
+export function footprint(e: Entity) { return { x: e.x + (e.w - e.fw) / 2, y: e.y + e.h - e.fh, w: e.fw, h: e.fh }; }
+export function overlaps(a: {x:number;y:number;w:number;h:number}, b: {x:number;y:number;w:number;h:number}) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+export const bounds = (scene: Scene) => scene.endsWith('INTERIOR') ? { x: 180, y: 280, w: 740, h: 380 } : { x: 100, y: 215, w: 900, h: 460 };
+export function canPlace(s: GameState, e: Entity): boolean {
+  const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = bounds(s.scene);
+  return base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
+}
+export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
+  if (!e.id.startsWith('plot')) return { x:e.x, y:e.y };
+  let x=e.x, y=e.y; let dx=16, dy=16;
+  for (const p of others) { if(p.id === e.id || !p.id.startsWith('plot') || p.removed) continue;
+    if (e.y < p.y+p.h+15 && e.y+e.h > p.y-15) for(const sx of [p.x-e.w,p.x+p.w,p.x]) if(Math.abs(sx-e.x) < dx) { x=sx; dx=Math.abs(sx-e.x); }
+    if (e.x < p.x+p.w+15 && e.x+e.w > p.x-15) for(const sy of [p.y-e.h,p.y+p.h,p.y]) if(Math.abs(sy-e.y) < dy) { y=sy; dy=Math.abs(sy-e.y); }
+  } return {x,y};
+}
+export function movePlayer(s: GameState, dx: number, dy: number) {
+  const b=bounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
+    if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !sceneEntities(s).some(e=>e.solid&&overlaps(p,footprint(e)))) s.player=next;
+  }
+}
+export function travel(s: GameState, scene: Scene) { s.scene=scene; s.player={x:550,y:590}; s.selected=null; }
+export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt ?? Infinity)<=s.clock; }
+export function updateTime(s: GameState, now: number) {
+  s.clock=now;
+  for(const e of s.entities) if(e.asset==='CHICKEN_COOP' && (e.chickens??0)>0 && (e.fedUntil??0)>0) {
+    const end=Math.min(now,e.fedUntil??0); const at=e.eggAt??(now+300000);
+    if(end>=at) { const cycles=Math.floor((end-at)/300000)+1; e.eggs=(e.eggs??0)+cycles*(e.chickens??0); e.eggAt=at+cycles*300000; }
+  }
+}
+export const formatTime=(ms:number)=>`${Math.floor(Math.max(0,ms)/60000).toString().padStart(2,'0')}:${Math.ceil((Math.max(0,ms)%60000)/1000).toString().padStart(2,'0')}`;
+export const QUESTS = [
+  { title:'Una semilla, una aventura', npc:'Beto', text:'Habla con Beto y planta 4 semillas de fresa.', task:'Plantar semillas de fresa', total:4 },
+  { title:'Un poquito de agua', npc:'Beto', text:'Vuelve con Beto. Equipa la regadera y riega tus 4 parcelas.', task:'Regar las parcelas', total:4 },
+  { title:'El fruto de tu esfuerzo', npc:'Beto', text:'Espera a que crezcan las fresas. Pide las tijeras a Beto y cosecha.', task:'Cosechar fresas', total:4 },
+  { title:'Un hogar cálido', npc:'Rita', text:'Entra a tu casa y habla con Rita. Golpea cada roble 3 veces con el hacha.', task:'Conseguir madera T1', total:2 },
+  { title:'Enciende la cocina', npc:'Rita', text:'Equipa la madera y coloca 2 unidades en la cocina de piedra.', task:'Alimentar la cocina', total:2 },
+  { title:'Una dulce bienvenida', npc:'Rita', text:'Pide los ingredientes a Rita, prepara una tarta y entrégasela.', task:'Preparar tarta de fresa', total:1 },
+  { title:'Campos dorados', npc:'Beto', text:'Siembra, riega y cosecha 4 trigos. Después habla con Beto.', task:'Cosechar trigo', total:4 },
+  { title:'El corazón de Sunville', npc:'Beto', text:'Visita el molino, prepara 2 harinas y entrégaselas a Beto.', task:'Crear sacos de harina', total:2 },
+  { title:'Tesoros bajo la tierra', npc:'Beto', text:'Coloca el kit minero y extrae metal con el pico. Vuelve con Beto.', task:'Obtener metal T1', total:5 },
+  { title:'Manos a la obra', npc:'Beto', text:'Compra las dos mesas a Luis en el mercado y colócalas en tu Speck.', task:'Colocar mesas de trabajo', total:2 },
+  { title:'Tu aventura empieza aquí', npc:'Sunville', text:'Elige tu nombre y descubre los pedidos de tus vecinos.', task:'Comenzar tu aventura', total:1 },
+];
+export function questProgress(s: GameState) { switch(s.quest) { case 1:return s.planted; case 2:return s.watered; case 3:return s.harvested; case 4:return count(s,'wood'); case 5:return s.stoveWood; case 6:return count(s,'cake'); case 7:return count(s,'wheat'); case 8:return count(s,'flour'); case 9:return count(s,'metal'); case 10:return s.entities.filter(e=>!e.removed&&(e.asset==='FORGE'||e.asset==='CARPENTRY')).length; default:return 0; } }
+export function questAvailable(s: GameState, id: string) { if(id==='rita') return s.quest>=4 && s.quest<=6 && (!s.accepted || questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); if(id!=='beto')return false; if(s.quest===3 && !s.accepted) return s.entities.filter(e=>e.crop==='strawberry'&&ready(e,s)).length===4; return [1,2,3,7,8,9,10].includes(s.quest)&&(!s.accepted||questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); }
+export interface Dialogue { speaker: string; text: string; action: string; apply: () => void }
+export function talk(s: GameState, id: string): Dialogue {
+  const response=(speaker:string,text:string,action='Entendido',apply=()=>{})=>({speaker,text,action,apply});
+  const grant=(items:[Item,number][], q:number, text:string, speaker:string) => response(speaker,text,'¡Vamos allá!',()=>{s.quest=q;s.accepted=true;for(const [i,n] of items)addItem(s,i,n);note(s,`Nueva misión: ${QUESTS[q-1]?.title}`);});
+  if(id==='beto') {
+    if(s.quest===1&&!s.accepted)return grant([['strawberry_seed',4]],1,'Toma estas semillas de fresa y siémbralas en tus parcelas, cuando termines vuelve conmigo.','Beto');
+    if((s.quest===1&&s.planted>=4)||(s.quest===2&&!s.accepted))return grant([['water',1]],2,'¡Vaya! Tus semillas necesitan agua, toma esta regadera.','Beto');
+    if(s.quest===2&&s.watered>=4) { if(s.entities.filter(e=>e.crop==='strawberry'&&ready(e,s)).length<4)return response('Beto','¡Ya están regadas! Las fresas crecen en un minuto. Vuelve cuando las cuatro estén listas.'); return grant([['scissors',1]],3,'¡Qué buena siembra! Toma estas tijeras, corta tu cosecha y luego entra a la casa a hablar con Rita.','Beto'); }
+    if(s.quest===7&&count(s,'wheat')>=4)return response('Beto','¡Veo que tienes trigo! Ve a Sunville, busca el molino de viento, crea 2 sacos de harina y vuelve conmigo.','Descubrir Sunville',()=>{s.quest=8;s.accepted=true;note(s,'¡Sunville está desbloqueado!');});
+    if(s.quest===8&&count(s,'flour')>=2)return response('Beto','¡Ya puedo preparar un pastel! Ahora aprende minería: toma este kit minero, colócalo en tu land y usa este pico.','Entregar 2 harinas',()=>{consume(s,'flour',2);addItem(s,'mine_kit',1);addItem(s,'pickaxe',1);s.quest=9;s.accepted=true;});
+    if(s.quest===9&&count(s,'metal')>=5)return response('Beto','Has completado tu primera fase. Toma 1000 monedas de oro, ve al mercado de Sunville y compra 1 Mesa de Herrería y 1 Mesa de Carpintería, luego colócalas en tu Speck.','Recibir 1000 monedas',()=>{s.gold+=1000;s.quest=10;s.accepted=true;});
+    return response('Beto',s.quest===3?'Cosecha las cuatro fresas con tus tijeras y visita a Rita en casa.':s.quest>=11?'¡Qué gusto verte! El mundo es tuyo. Cuida tu granja y ayuda a nuestros vecinos.':QUESTS[s.quest-1]?.text??'¡Bienvenido a Sunville!');
+  }
+  if(s.quest===3&&s.harvested>=4&&id==='rita')return grant([['axe',1]],4,'Tengo antojo de pastel de fresas, pero necesito leña para encender la cocina. Toma este hacha y trae 2 de madera T1.','Rita');
+  if(s.quest===4&&count(s,'wood')>=2&&id==='rita')return response('Rita','¿Ves esta cocina T1? Coloca las 2 maderas encima para encenderla y vuelve conmigo.','Encender la cocina',()=>{s.quest=5;s.accepted=true;});
+  if(s.quest===5&&s.fireUntil>s.clock&&id==='rita')return grant([['wheat_seed',4],['flour',1],['egg',2]],6,'Toma: 4 semillas de trigo, 1 bolsa de harina y 2 huevos. Con la harina, los huevos y tus fresas prepara una tarta de fresa en la cocina y tráemela.','Rita');
+  if(s.quest===6&&count(s,'cake')>=1&&id==='rita')return response('Rita','¡Huele delicioso! Gracias por la tarta. Ve a tus parcelas y siembra los 4 trigos, luego habla con Beto.','Entregar tarta',()=>{consume(s,'cake');s.quest=7;s.accepted=true;s.planted=0;s.watered=0;s.harvested=0;});
+  return response('Rita',s.quest===3?'Primero cosecha las cuatro fresas. Beto tiene unas tijeras para ti.':QUESTS[s.quest-1]?.text??'Mi cocina siempre está abierta para ti.');
+}
+export function action(s: GameState, e: Entity): string {
+  const tool=s.selected;
+  if(e.id.startsWith('plot')) {
+    if((tool==='strawberry_seed'||tool==='wheat_seed')&&!e.crop&&consume(s,tool)) {e.crop=tool==='strawberry_seed'?'strawberry':'wheat';e.watered=false;s.planted++;return 'Semilla plantada. ¡Ahora necesita agua!';}
+    if(tool==='water'&&e.crop&&!e.watered) {if(s.water<=0)return 'La regadera está vacía. Visita la fuente de Sunville.';e.watered=true;e.readyAt=s.clock+60000;s.water--;s.watered++;return 'Parcela regada. Crecerá en 01:00.';}
+    if(tool==='scissors'&&e.crop&&ready(e,s)) {addItem(s,e.crop,1);delete e.crop;delete e.readyAt;e.watered=false;s.harvested++;return '¡Cosecha recogida!';}
+    return e.crop?(ready(e,s)?'Equipa las tijeras para cosechar.':e.watered?'Tu cultivo está creciendo.':'Equipa la regadera para regar.'):'Equipa semillas desde la mochila para plantar.';
+  }
+  if(e.asset==='TREE'&&tool==='axe') {if(s.energy<2)return 'Necesitas energía. Visita la fuente.';s.energy-=2;e.hits=(e.hits??0)+1;if(e.hits>=3){e.removed=true;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}return `Golpe ${e.hits}/3`;}
+  if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
+  if(e.asset==='MINE_T1'&&tool==='pickaxe') {if(s.mineAt>0){if(s.clock<s.mineAt)return 'La extracción sigue en marcha.';const amount=Math.min(12,5+Math.floor(Math.random()*Math.min(8,s.miningLevel+3)));addItem(s,'metal',amount);s.mineAt=0;s.miningLevel++;return `Has recogido ${amount} metales T1.`;}if(s.energy<10)return 'Necesitas al menos 10 de energía.';s.energy-=10;s.mineAt=s.clock+60000;return 'Extrayendo metal. Vuelve en 01:00.';}
+  if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='feed'&&consume(s,'feed')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Animales alimentados durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
+  if((e.asset==='COW'||e.asset==='PIG')&&tool==='feed'&&consume(s,'feed')) {e.fedUntil=s.clock+3600000;return 'Animal alimentado durante 60:00.';}
+  return 'Usa la mano para mover este objeto o equipa la herramienta adecuada.';
+}
+export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): boolean {
+  if(recipe==='cake') {if(s.fireUntil<=s.clock||s.cookAt>0||count(s,'strawberry')<4||count(s,'flour')<1||count(s,'egg')<2)return false;consume(s,'strawberry',4);consume(s,'flour');consume(s,'egg',2);s.cookAt=s.clock+60000;return true;}
+  if(s.millAt>0||count(s,'wheat')<2)return false;consume(s,'wheat',2);s.millRecipe=recipe;s.millAt=s.clock+60000;return true;
+}
+export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
+export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',forge:'FORGE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG'};

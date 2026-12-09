@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Sunville architecture
+- Keep the pure game rules in `src/game/model.ts` and test player-facing rules in `src/game/model.test.ts`; React only hosts menus and HUD.
+- The Canvas engine owns rAF movement and rendering; publish HUD changes at 4 Hz rather than rerendering React every frame for low-end performance.
+- Sprite URLs and exact logical dimensions belong to `src/config/assets.ts`; missing PNGs use procedural labeled pixel placeholders, never alter gameplay for artwork.
+- Entities use pixel coordinates, base-only collisions, and baseY depth sorting; magnetic placement only affects plots to preserve free placement.
+- Persist private saves through server functions with a random HttpOnly capability cookie hashed into a database key; never expose keys or other players' saves to browser clients.
