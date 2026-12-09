@@ -2,7 +2,9 @@
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
   HOUSE: { url: '/assets/house.png', width: 184, height: 216 },
-  TREE: { url: null, width: 100, height: 140 },
+  // Árbol y tocón usan la misma escala (140 px lógicos / 1200 px del PNG) para que el tronco no salte al talar.
+  TREE: { url: '/assets/arbol_t1.png', width: 104.53, height: 140 },
+  TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
   PLOT_EMPTY: { url: null, width: 56, height: 48 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
