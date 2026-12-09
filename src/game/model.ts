@@ -7,29 +7,56 @@ export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; p
 };
 export interface Avatar { preset: 'boy' | 'girl'; skin: string; hair: string; shirt: string; style: number }
 export const DEFAULT_AVATAR: Avatar = { preset: 'boy', skin: '#e6ad7c', hair: '#55382b', shirt: '#d88b3b', style: 0 };
-export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number }
-export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; mineAt: number; miningLevel: number; bank: number; orders: number; clock: number; log: string[] }
-export const entity = (id: string, asset: AssetKey, label: string, x: number, y: number, w: number, h: number, fw: number, fh: number, movable = false): Entity => ({ id, asset, label, x, y, w, h, fw, fh, solid: fw > 0, movable });
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number }
+/** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
+export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
+export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
+export interface Order extends OrderTemplate { id: number }
+export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; mineAt: number; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
+export const TREE_REGROW_MS = 300000;
+export const ORDER_CAP = 3;
+export const ORDER_RESTOCK_MS = 10000;
+export const ORDER_CATALOG: OrderTemplate[] = [
+  { npc: 'Rita', text: 'Necesito 3 de harina y 2 huevos.', items: [['flour', 3], ['egg', 2]], gold: 150, xp: 40 },
+  { npc: 'Rita', text: 'Una tarta de fresa para la fiesta del pueblo.', items: [['cake', 1]], gold: 220, xp: 70 },
+  { npc: 'Beto', text: 'Tengo hambre de fresas frescas: envíame 6.', items: [['strawberry', 6]], gold: 90, xp: 25 },
+  { npc: 'Beto', text: 'El molino necesita trigo. Son 8.', items: [['wheat', 8]], gold: 80, xp: 20 },
+  { npc: 'Luis', text: 'Necesito 5 de madera para el taller.', items: [['wood', 5]], gold: 70, xp: 20 },
+  { npc: 'Luis', text: 'Dame 6 de metal T1, por favor.', items: [['metal', 6]], gold: 110, xp: 30 },
+];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 22, 15)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', mineAt: 0, miningLevel: 1, bank: 0, orders: 0, clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 22, 15)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', mineAt: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed);
   if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 510, 560, 80, 100, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 420, 395, 32, 48, 22, 15), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', 675, 330, 100, 90, 90, 30)];
-  if (s.scene === 'SUNVILLE') return [entity('fountain', 'FOUNTAIN', 'Fuente de energía', 475, 395, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 185, 225, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 700, 260, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 790, 475, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 250, 520, 100, 120, 90, 35)];
+  if (s.scene === 'SUNVILLE') return [entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1640, 330, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
   if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 270, 345, 32, 48, 22, 15), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 520, 345, 32, 48, 22, 15), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 760, 345, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 22, 15), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
 }
+export const entity = (id: string, asset: AssetKey, label: string, x: number, y: number, w: number, h: number, fw: number, fh: number, movable = false): Entity => ({ id, asset, label, x, y, w, h, fw, fh, solid: fw > 0, movable });
 export const count = (s: GameState, item: Item) => s.inventory[item] ?? 0;
 export function addItem(s: GameState, item: Item, n: number) { s.inventory[item] = count(s, item) + n; if (!s.hotbar.includes(item)) { const i = s.hotbar.indexOf(null); if (i >= 0) s.hotbar[i] = item; } }
 export function consume(s: GameState, item: Item, n = 1): boolean { if (count(s, item) < n) return false; s.inventory[item] = count(s, item) - n; if (count(s, item) === 0) { s.hotbar = s.hotbar.map(i => i === item ? null : i); if (s.selected === item) s.selected = null; } return true; }
 export function stacks(s: GameState, item: Item): number[] { let n = count(s, item); const result: number[] = []; while(n > 0) { result.push(Math.min(99,n)); n -= 99; } return result; }
-export function equip(s: GameState, item: Item) { if (!count(s, item)) return; if (!s.hotbar.includes(item)) { const slot = s.hotbar.indexOf(null); s.hotbar[slot < 0 ? 4 : slot] = item; } s.selected = s.selected === item ? null : item; }
+/** Equipa un ítem sin alternar. Para el clic/tecla que puede deseleccionar, usa toggleSelection. */
+export function equip(s: GameState, item: Item) { if (!count(s, item)) return; if (!s.hotbar.includes(item)) { const slot = s.hotbar.indexOf(null); s.hotbar[slot < 0 ? 4 : slot] = item; } s.selected = item; }
+/** Clic o tecla 1–5: repetir el mismo ítem lo suelta; la Mano se mantiene; en la plaza pública no hay Mano. */
+export function toggleSelection(s: GameState, item: Item | null): Item | null {
+  if (!item || (item === 'hand' && !canEdit(s))) { s.selected = null; return null; }
+  if (s.selected === item && item !== 'hand') { s.selected = null; return null; }
+  equip(s, item);
+  return s.selected;
+}
+/** La plaza pública de Sunville no admite edición: ni mover objetos ni construir. */
+export const canEdit = (s: GameState) => s.scene !== 'SUNVILLE';
 export function note(s: GameState, message: string) { s.log = [message, ...s.log].slice(0, 20); }
 export function footprint(e: Entity) { return { x: e.x + (e.w - e.fw) / 2, y: e.y + e.h - e.fh, w: e.fw, h: e.fh }; }
 export function overlaps(a: {x:number;y:number;w:number;h:number}, b: {x:number;y:number;w:number;h:number}) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
-export const bounds = (scene: Scene) => scene.endsWith('INTERIOR') ? { x: 180, y: 280, w: 740, h: 380 } : { x: 100, y: 215, w: 900, h: 460 };
+export const bounds = (scene: Scene) => scene === 'SUNVILLE' ? { x: 60, y: 60, w: 2280, h: 1680 } : scene.endsWith('INTERIOR') ? { x: 180, y: 280, w: 740, h: 380 } : { x: 100, y: 215, w: 900, h: 460 };
+/** Tamaño del mapa en píxeles lógicos. La plaza usa cámara que sigue al jugador. */
+export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 1800, follow: true } : { w: 1100, h: 850, follow: false };
 export function canPlace(s: GameState, e: Entity): boolean {
   const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = bounds(s.scene);
   return base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
@@ -47,14 +74,18 @@ export function movePlayer(s: GameState, dx: number, dy: number) {
     if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !sceneEntities(s).some(e=>e.solid&&overlaps(p,footprint(e)))) s.player=next;
   }
 }
-export function travel(s: GameState, scene: Scene) { s.scene=scene; s.player={x:550,y:590}; s.selected=null; }
+const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 } };
+export function travel(s: GameState, scene: Scene) { s.scene=scene; s.player={ ...(SPAWN[scene] ?? { x: 550, y: 590 }) }; s.selected=null; }
 export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt ?? Infinity)<=s.clock; }
+/** Avanza el reloj, regenera tocones, coloca gallinas/huevos y abre pedidos nuevos. */
 export function updateTime(s: GameState, now: number) {
   s.clock=now;
+  for(const e of s.entities) if(e.stumpUntil!==undefined && now>=e.stumpUntil) { delete e.stumpUntil; e.hits=0; }
   for(const e of s.entities) if(e.asset==='CHICKEN_COOP' && (e.chickens??0)>0 && (e.fedUntil??0)>0) {
     const end=Math.min(now,e.fedUntil??0); const at=e.eggAt??(now+300000);
     if(end>=at) { const cycles=Math.floor((end-at)/300000)+1; e.eggs=(e.eggs??0)+cycles*(e.chickens??0); e.eggAt=at+cycles*300000; }
   }
+  while(s.board.length<ORDER_CAP && s.boardTimers.some(t=>t<=now)) { s.boardTimers.splice(s.boardTimers.findIndex(t=>t<=now),1); spawnOrder(s); }
 }
 export const formatTime=(ms:number)=>`${Math.floor(Math.max(0,ms)/60000).toString().padStart(2,'0')}:${Math.ceil((Math.max(0,ms)%60000)/1000).toString().padStart(2,'0')}`;
 export const QUESTS = [
@@ -71,6 +102,8 @@ export const QUESTS = [
   { title:'Tu aventura empieza aquí', npc:'Sunville', text:'Elige tu nombre y descubre los pedidos de tus vecinos.', task:'Comenzar tu aventura', total:1 },
 ];
 export function questProgress(s: GameState) { switch(s.quest) { case 1:return s.planted; case 2:return s.watered; case 3:return s.harvested; case 4:return count(s,'wood'); case 5:return s.stoveWood; case 6:return count(s,'cake'); case 7:return count(s,'wheat'); case 8:return count(s,'flour'); case 9:return count(s,'metal'); case 10:return s.entities.filter(e=>!e.removed&&(e.asset==='FORGE'||e.asset==='CARPENTRY')).length; default:return 0; } }
+/** Tras colocar las mesas de trabajo se completa el paso 10 del tutorial. */
+export function advanceAfterPlacement(s: GameState) { if(s.quest===10&&s.entities.some(e=>e.asset==='FORGE')&&s.entities.some(e=>e.asset==='CARPENTRY')) s.quest=11; }
 export function questAvailable(s: GameState, id: string) { if(id==='rita') return s.quest>=4 && s.quest<=6 && (!s.accepted || questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); if(id!=='beto')return false; if(s.quest===3 && !s.accepted) return s.entities.filter(e=>e.crop==='strawberry'&&ready(e,s)).length===4; return [1,2,3,7,8,9,10].includes(s.quest)&&(!s.accepted||questProgress(s)>=(QUESTS[s.quest-1]?.total??1)); }
 export interface Dialogue { speaker: string; text: string; action: string; apply: () => void }
 export function talk(s: GameState, id: string): Dialogue {
@@ -99,7 +132,13 @@ export function action(s: GameState, e: Entity): string {
     if(tool==='scissors'&&e.crop&&ready(e,s)) {addItem(s,e.crop,1);delete e.crop;delete e.readyAt;e.watered=false;s.harvested++;return '¡Cosecha recogida!';}
     return e.crop?(ready(e,s)?'Equipa las tijeras para cosechar.':e.watered?'Tu cultivo está creciendo.':'Equipa la regadera para regar.'):'Equipa semillas desde la mochila para plantar.';
   }
-  if(e.asset==='TREE'&&tool==='axe') {if(s.energy<2)return 'Necesitas energía. Visita la fuente.';s.energy-=2;e.hits=(e.hits??0)+1;if(e.hits>=3){e.removed=true;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}return `Golpe ${e.hits}/3`;}
+  if(e.asset==='TREE'&&tool==='axe') {
+    if(e.stumpUntil!==undefined)return `Tocón: volverá a crecer en ${formatTime(e.stumpUntil-s.clock)}.`;
+    if(s.energy<2)return 'Necesitas energía. Visita la fuente.';
+    s.energy-=2;e.hits=(e.hits??0)+1;
+    if(e.hits>=3){e.hits=0;e.stumpUntil=s.clock+TREE_REGROW_MS;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}
+    return `Golpe ${e.hits}/3`;
+  }
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
   if(e.asset==='MINE_T1'&&tool==='pickaxe') {if(s.mineAt>0){if(s.clock<s.mineAt)return 'La extracción sigue en marcha.';const amount=Math.min(12,5+Math.floor(Math.random()*Math.min(8,s.miningLevel+3)));addItem(s,'metal',amount);s.mineAt=0;s.miningLevel++;return `Has recogido ${amount} metales T1.`;}if(s.energy<10)return 'Necesitas al menos 10 de energía.';s.energy-=10;s.mineAt=s.clock+60000;return 'Extrayendo metal. Vuelve en 01:00.';}
   if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='feed'&&consume(s,'feed')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Animales alimentados durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
@@ -112,3 +151,43 @@ export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): bo
 }
 export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
 export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',forge:'FORGE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG'};
+
+// ---------- Tablero de pedidos (misión 12+) ----------
+/** Abre el tablero tras completar el tutorial: dos pedidos de inmediato y un tercero después. */
+export function startBoard(s: GameState, now: number) { s.board = []; s.boardTimers = [now, now, now + ORDER_RESTOCK_MS]; }
+function spawnOrder(s: GameState) {
+  const tpl = ORDER_CATALOG[(s.boardSeq * 5) % ORDER_CATALOG.length]!;
+  s.board.push({ id: s.boardSeq, npc: tpl.npc, text: tpl.text, items: tpl.items.map(([i, n]): [Item, number] => [i, n]), gold: tpl.gold, xp: tpl.xp });
+  s.boardSeq++;
+}
+export const orderReady = (s: GameState, o: Order) => o.items.every(([i, n]) => count(s, i) >= n);
+/** Descuenta los ítems, suma oro y XP y programa un pedido nuevo tras unos segundos. */
+export function deliverOrder(s: GameState, id: number, now: number): boolean {
+  const o = s.board.find(x => x.id === id);
+  if (!o || !orderReady(s, o)) return false;
+  for (const [i, n] of o.items) consume(s, i, n);
+  s.board = s.board.filter(x => x.id !== id);
+  s.boardTimers.push(now + ORDER_RESTOCK_MS);
+  s.gold += o.gold; s.xp += o.xp; s.orders++;
+  note(s, `Pedido de ${o.npc} entregado: +${o.gold} monedas y +${o.xp} XP.`);
+  return true;
+}
+/** Inicio de la fase libre: nombre del jugador y apertura del tablero. */
+export function completeTutorial(s: GameState, name: string, now: number) {
+  s.name = name.trim() || s.name; s.quest = 12;
+  note(s, '¡El modo libre y los pedidos están disponibles!');
+  startBoard(s, now);
+}
+/** Normaliza un guardado (p. ej. de versiones anteriores) con los campos nuevos. */
+export function normalizeState(raw: unknown, now = Date.now()): GameState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<GameState>;
+  if (r.version !== 1 || !Array.isArray(r.entities)) return null;
+  const s = { ...initialState(now), ...r, selected: null, remotePlayers: [], clock: now } as GameState;
+  s.xp = typeof s.xp === 'number' ? s.xp : 0;
+  s.board = Array.isArray(s.board) ? s.board : [];
+  s.boardTimers = Array.isArray(s.boardTimers) ? s.boardTimers : [];
+  s.boardSeq = typeof s.boardSeq === 'number' ? s.boardSeq : 0;
+  if (s.quest >= 12 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
+  return s;
+}
