@@ -47,8 +47,9 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
    - Si el conjunto solapa otra parcela, se conserva el eje que sí encaja. No hay empuje al hueco libre.
 5. **Rechazo.** `canPlace` rechaza solo el solape exacto entre parcelas. No rechaza por sólidos ni por posición dentro de la isla.
 6. **Coordenadas.** El imán trabaja con coordenadas absolutas del mundo (`engine.world()`). Nunca usa coordenadas de pantalla ni de cámara.
-7. **Dibujo.** El marco va primero; encima se dibujan los cultivos y el riego. Ninguno de los dos cambia la caja.
-8. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
+7. **Dibujo y Y-sorting.** Las parcelas se ordenan por su base (`y + h`), de la más alta a la más baja (`plotsInDrawOrder`). Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba. Ni el cultivo ni el riego cambian la caja.
+8. **Anclaje de cultivos.** La base del cultivo queda en el centro medido de la tierra visible del PNG (`PLOT_SOIL_CENTER_PX`, medido en 451, 451.5 sobre el PNG de 894×894), mapeado a la caja de la parcela. No usar el centro de la caja lógica.
+9. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
 
 ### Cómo añadir un tipo nuevo (T1–T4 u otro)
 

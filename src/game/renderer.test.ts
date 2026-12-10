@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_FRAMES, CROP_SCALE } from "../config/assets";
+import { ASSETS, CROP_FRAMES, CROP_SCALE, PLOT_FRAME_PX, PLOT_SOIL_CENTER_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -211,9 +211,9 @@ describe("Plot planting visuals", () => {
     const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];
     // Corn harvest frame in the sheet: row 3, column 2.
     expect([sx, sy, sw, sh]).toEqual([757, 728, 153, 266]);
-    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + plot.w / 2, 5);
+    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + ((PLOT_SOIL_CENTER_PX.x - PLOT_FRAME_PX.x) * plot.w) / PLOT_FRAME_PX.w, 5);
     // The base (bottom edge) of the crop sits on the plot's center point; the plant grows upward.
-    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(plot.y + plot.h / 2, 5);
+    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(plot.y + ((PLOT_SOIL_CENTER_PX.y - PLOT_FRAME_PX.y) * plot.h) / PLOT_FRAME_PX.h, 5);
     // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
@@ -223,12 +223,12 @@ describe("Plot planting visuals", () => {
 });
 
 describe("Plot draw order", () => {
-  it("draws the lowest plots first so an upper frame is never covered by a plant from below", () => {
+  it("draws the upper plots first so a plant from a lower plot can cover the frame above", () => {
     const state = initialState(0);
     const plots = state.entities.filter((entity) => entity.id.startsWith("plot"));
     const ordered = plotsInDrawOrder([...plots].reverse());
     const bases = ordered.map((entity) => entity.y + entity.h);
-    expect(bases).toEqual([...bases].sort((a, b) => b - a));
+    expect(bases).toEqual([...bases].sort((a, b) => a - b));
     expect(ordered.every((entity) => entity.id.startsWith("plot"))).toBe(true);
     expect(ordered.length).toBe(plots.length);
   });
