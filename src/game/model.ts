@@ -79,13 +79,20 @@ export function canPlace(s: GameState, e: Entity): boolean {
   const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = bounds(s.scene);
   return base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
 }
+/** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 15 px, en los 4 lados, sin superponerse. */
 export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   if (!e.id.startsWith('plot')) return { x:e.x, y:e.y };
-  let x=e.x, y=e.y; let dx=16, dy=16;
-  for (const p of others) { if(p.id === e.id || !p.id.startsWith('plot') || p.removed) continue;
-    if (e.y < p.y+p.h+15 && e.y+e.h > p.y-15) for(const sx of [p.x-e.w,p.x+p.w,p.x]) if(Math.abs(sx-e.x) < dx) { x=sx; dx=Math.abs(sx-e.x); }
-    if (e.x < p.x+p.w+15 && e.x+e.w > p.x-15) for(const sy of [p.y-e.h,p.y+p.h,p.y]) if(Math.abs(sy-e.y) < dy) { y=sy; dy=Math.abs(sy-e.y); }
-  } return {x,y};
+  const plots = others.filter(p => p.id !== e.id && p.id.startsWith('plot') && !p.removed);
+  const hitsPlot = (x:number, y:number) => plots.some(p => x < p.x+p.w && x+e.w > p.x && y < p.y+p.h && y+e.h > p.y);
+  let x = e.x, y = e.y, dx = 15, dy = 15;
+  for (const p of plots) {
+    if (e.y < p.y+p.h+15 && e.y+e.h > p.y-15) for (const sx of [p.x-e.w, p.x+p.w, p.x]) if (Math.abs(sx-e.x) < dx && !hitsPlot(sx, e.y)) { x = sx; dx = Math.abs(sx-e.x); }
+    if (e.x < p.x+p.w+15 && e.x+e.w > p.x-15) for (const sy of [p.y-e.h, p.y+p.h, p.y]) if (Math.abs(sy-e.y) < dy && !hitsPlot(e.x, sy)) { y = sy; dy = Math.abs(sy-e.y); }
+  }
+  if (!hitsPlot(x, y)) return { x, y };
+  if (x !== e.x && !hitsPlot(x, e.y)) return { x, y: e.y };
+  if (y !== e.y && !hitsPlot(e.x, y)) return { x: e.x, y };
+  return { x: e.x, y: e.y };
 }
 export function movePlayer(s: GameState, dx: number, dy: number) {
   const b=bounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};

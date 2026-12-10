@@ -8,7 +8,8 @@ export const ASSETS = {
   TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
   // Borde izquierdo del tocón dentro de arbol_t1.png (px del PNG): el tocón es un recorte exacto en esa posición.
   // Así el tocón ocupa el mismo sitio que la base del árbol.
-  PLOT_EMPTY: { url: null, width: 56, height: 48 },
+  // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco (36–858 px) y su borde exterior ocupa la caja lógica de 56×48.
+  PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 48 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
@@ -54,6 +55,8 @@ export const ASSETS = {
 export type AssetKey = keyof typeof ASSETS;
 /** Borde izquierdo del tocón dentro de arbol_t1.png, en píxeles del PNG (recorte exacto). */
 export const TREE_STUMP_OFFSET_PX = 249;
+/** Marco exterior de la parcela dentro de parcela_v2.png (sx, sy, sw, sh). */
+export const PLOT_FRAME_PX = { x: 36, y: 36, w: 822, h: 822 };
 
 /** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
 export const HOUSE_SOURCE_WIDTH = 1248;

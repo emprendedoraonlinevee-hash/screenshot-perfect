@@ -60,3 +60,25 @@ describe('recetas de estaciones con lingotes y tablas', () => {
     updateTime(s, s.clock + 300000); expect(count(s, 'steel')).toBe(1);
   });
 });
+
+describe('imán de parcelas en los 4 lados', () => {
+  const base = () => entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 48, 0, 0, true);
+  const plot = (id: string, x: number, y: number) => entity(id, 'PLOT_EMPTY', 'Parcela', x, y, 56, 48, 0, 0, true);
+  it('encaja a la izquierda, derecha, arriba y abajo, borde con borde', () => {
+    const p = base();
+    expect(magneticSnap(plot('plotG', 249, 402), [p]).x).toBe(244);
+    expect(magneticSnap(plot('plotG', 353, 402), [p]).x).toBe(356);
+    expect(magneticSnap(plot('plotG', 302, 349), [p]).y).toBe(352);
+    expect(magneticSnap(plot('plotG', 302, 451), [p]).y).toBe(448);
+  });
+  it('no encaja a 15 px o más', () => {
+    const p = base();
+    expect(magneticSnap(plot('plotG', 228, 402), [p]).x).toBe(228);
+  });
+  it('nunca se superpone con otra parcela', () => {
+    const a = base(), b = plot('b', 300, 452);
+    const snapped = magneticSnap(plot('plotG', 302, 349), [a, b]);
+    const overlapsA = snapped.x < a.x+a.w && snapped.x+56 > a.x && snapped.y < a.y+a.h && snapped.y+48 > a.y;
+    expect(overlapsA).toBe(false);
+  });
+});
