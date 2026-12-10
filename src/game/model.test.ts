@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entity } from './model';
-import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, MINI_TREE_GROW_MS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, ITEMS, MINI_TREE_GROW_MS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -86,6 +86,23 @@ describe('recetas de estaciones con lingotes y tablas', () => {
 });
 
 describe('semillas de mini árboles', () => {
+  it.each([
+    ['sunflower_seed', 'sunflower', 15],
+    ['olive_seed', 'olive', 18],
+    ['cacao_seed', 'cacao', 20],
+    ['coffee_seed', 'coffee', 18],
+  ] as const)('compra %s, la añade al inventario y permite plantarla', (seed, tree, price) => {
+    const s = initialState(0);
+    s.gold = 100;
+    expect(ITEMS[seed].price).toBe(price);
+    expect(buy(s, seed)).toBe(true);
+    expect(s.gold).toBe(100 - price);
+    expect(count(s, seed)).toBe(1);
+    s.selected = seed;
+    const pot = entity('pot-purchase', 'WOODEN_POT', 'Maceta de Madera', 300, 400, 64, 58.31, 50, 24, true);
+    expect(action(s, pot)).toMatch(/Semilla de mini árbol plantada/);
+    expect(pot.miniTree).toBe(tree);
+  });
   it.each([
     ['sunflower_seed', 'sunflower'],
     ['olive_seed', 'olive'],
