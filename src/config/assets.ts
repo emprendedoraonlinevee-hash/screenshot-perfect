@@ -54,6 +54,8 @@ export const TREE_STUMP_OFFSET_PX = 249;
 export const TREE_TRUNK_BOTTOM_ROW = 1068;
 /** Desplazamiento horizontal (px del PNG) de cada estado del banco de carpintería respecto al reposo; el cuerpo de la mesa queda fijo. */
 export const CARPENTRY_FRAME_SHIFT_PX = [0, 8, 15, 23];
+/** Borde trasero negro de la mesa en el fotograma de reposo (px del PNG): x0–x1, filas y0…y0+rows-1. Se dibuja por código para que no parpadee entre estados. */
+export const CARPENTRY_BACK_EDGE = { x0: 82, x1: 456, y0: 190, rows: 4 };
 export const TREE_STUMP_BOTTOM_ROW = 194;
 
 /** Ancho de la caja de colisión de un objeto colocable: footprintW si lo define, si no, ancho − 14. */
