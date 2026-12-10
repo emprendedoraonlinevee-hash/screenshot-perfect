@@ -264,14 +264,15 @@ export class Renderer {
       c.stroke();}
     c.globalAlpha=1;
   }
-  /** Cultivo de la hoja: recorte de la fila del tipo y la columna de la fase, centrado en el centro de la parcela. */
+  /** Cultivo de la hoja: recorte de la fila del tipo y la columna de la fase, con la base en el centro de la parcela. */
   private drawCrop(c:CanvasRenderingContext2D,e:Entity,s:GameState,x:number,y:number,w:number,h:number){
     const img=this.images.get('CULTIVOS');if(!img?.complete||!img.naturalWidth||!e.crop)return;
     const row=CROP_ROW[e.crop];if(row===undefined)return;
     const frame=CROP_FRAMES[row]?.[cropStage(e,s)];if(!frame)return;
     const [x0,y0,x1,y1]=frame;const dw=(x1-x0)*CROP_SCALE,dh=(y1-y0)*CROP_SCALE;
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    c.drawImage(img,x0,y0,x1-x0,y1-y0,x+w/2-dw/2,y+h/2-dh/2,dw,dh);
+    // Anclaje: la base del cultivo (borde inferior del recorte) queda en el centro de la parcela; la planta crece hacia arriba.
+    c.drawImage(img,x0,y0,x1-x0,y1-y0,x+w/2-dw/2,y+h/2-dh,dw,dh);
   }
   /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
   private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){

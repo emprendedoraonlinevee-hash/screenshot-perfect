@@ -69,18 +69,14 @@ export const PLOT_FRAME_PX = { x: 39, y: 39, w: 816, h: 816 };
 // Recorte del contenido de cada cultivo en la hoja (x0, y0, x1, y1). Filas: tipo de cultivo; columnas: fase (0 brote, 1 crecido, 2 cosecha). Medido por píxeles de la hoja.
 export const CROP_FRAMES: readonly (readonly (readonly [number, number, number, number])[])[] = [
   [[150, 119, 208, 185], [439, 78, 577, 207], [738, 50, 937, 238]],   // 0 fresa
-  [[131, 367, 221, 439], [429, 304, 587, 457], [765, 269, 904, 512]], // 1 zanahoria
-  [[142, 558, 205, 697], [457, 522, 561, 711], [785, 512, 877, 768]], // 2 trigo
-  [[151, 822, 193, 939], [431, 779, 592, 968], [757, 768, 910, 994]], // 3 maíz
+  [[131, 367, 221, 439], [429, 304, 587, 457], [765, 269, 904, 475]], // 1 zanahoria
+  [[142, 558, 205, 697], [457, 522, 561, 711], [785, 511, 877, 715]], // 2 trigo
+  [[151, 822, 193, 939], [431, 779, 592, 968], [757, 728, 910, 994]], // 3 maíz
 ];
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = { strawberry: 0, carrot: 1, wheat: 2, corn: 3 };
-// Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho ocupa 75 % del ancho de la parcela y el más alto cabe en 92 % del alto (no sobresale).
-export const CROP_SCALE = (() => {
-  const widths = CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0);
-  const heights = CROP_FRAMES.flat().map(([, y0, , y1]) => y1 - y0);
-  return Math.min((0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...widths), (0.92 * ASSETS.PLOT_EMPTY.height) / Math.max(...heights));
-})();
+// Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho (fresa cosechada) ocupa 75 % del ancho de la parcela. Las plantas altas pueden sobresalir hacia arriba.
+export const CROP_SCALE = (0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
 
 /** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
 export const HOUSE_SOURCE_WIDTH = 1248;
