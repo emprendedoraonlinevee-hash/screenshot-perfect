@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -186,5 +186,13 @@ describe('casa: planta baja y segundo piso', () => {
   });
   it('el segundo piso usa el mismo área jugable de 740×380', () => {
     expect(bounds('HOUSE_UPPER_INTERIOR')).toEqual({ x: 180, y: 280, w: 740, h: 380 });
+  });
+});
+
+describe('cámara de la casa', () => {
+  it('centra la imagen de la planta baja y del segundo piso; otras escenas usan el centro normal', () => {
+    expect(roomViewCenter('HOUSE_INTERIOR')).toEqual({ x: 550, y: 472.4 });
+    expect(roomViewCenter('HOUSE_UPPER_INTERIOR')).toEqual({ x: 550, y: 472.4 });
+    expect(roomViewCenter('SUNVILLE')).toBeNull();
   });
 });

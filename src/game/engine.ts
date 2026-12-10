@@ -1,5 +1,5 @@
 import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
-import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
@@ -102,7 +102,7 @@ export class GameEngine {
     const s=this.state;const m=mapSize(s.scene);
     if(this.cameraScene!==s.scene){this.cameraScene=s.scene;this.camera.x=0;this.camera.y=0;this.cameraFollowOffset={x:0,y:0};}
     if(this.panning)return;
-    if(!m.follow){this.origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y};this.followScene=null;return;}
+    if(!m.follow){const rc=roomViewCenter(s.scene);this.origin=rc?{x:rc.x,y:rc.y}:{x:VIEW_CENTER.x,y:VIEW_CENTER.y};this.followScene=null;return;}
     const z=this.baseScale*this.camera.zoom;const halfW=this.width/2/z,halfH=this.height/2/z;
     const loX=Math.min(halfW,m.w/2),hiX=Math.max(m.w-halfW,m.w/2),loY=Math.min(halfH,m.h/2),hiY=Math.max(m.h-halfH,m.h/2);
     const target={x:clamp(s.player.x+this.cameraFollowOffset.x,loX,hiX),y:clamp(s.player.y+this.cameraFollowOffset.y,loY,hiY)};

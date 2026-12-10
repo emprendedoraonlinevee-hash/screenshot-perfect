@@ -73,6 +73,10 @@ export const canEdit = (s: GameState) => s.scene !== 'SUNVILLE';
 export function note(s: GameState, message: string) { s.log = [message, ...s.log].slice(0, 20); }
 export function footprint(e: Entity) { return { x: e.x + (e.w - e.fw) / 2, y: e.y + e.h - e.fh, w: e.fw, h: e.fh }; }
 export function overlaps(a: {x:number;y:number;w:number;h:number}, b: {x:number;y:number;w:number;h:number}) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+/** Centro de la imagen de la casa: la cámara lo usa para centrar la planta en pantalla. */
+export function roomViewCenter(scene: Scene): { x: number; y: number } | null {
+  return scene === 'HOUSE_INTERIOR' || scene === 'HOUSE_UPPER_INTERIOR' ? { x: 550, y: 472.4 } : null;
+}
 export const bounds = (scene: Scene) => scene === 'SUNVILLE' ? { x: 60, y: 60, w: 2280, h: 1680 } : scene.endsWith('INTERIOR') ? { x: 180, y: 280, w: 740, h: 380 } : { x: 100, y: 215, w: 900, h: 460 };
 /** Tamaño del mapa en píxeles lógicos. La plaza usa cámara que sigue al jugador. */
 export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 1800, follow: true } : { w: 1100, h: 850, follow: false };
