@@ -145,7 +145,7 @@ export class GameEngine {
     }
   }
   click(x:number,y:number){const s=this.state;if(!s.avatar)return;
-    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried)Object.assign(this.carried,{x:test.x,y:test.y});else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
+    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried){Object.assign(this.carried,{x:test.x,y:test.y});if(this.carried.id==='stove')s.stovePos={x:test.x,y:test.y};}else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
     const under=sceneEntities(s).filter(e=>{const b=clickBox(e);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;}).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
