@@ -17,7 +17,7 @@ function clickBox(e: Entity): { x: number; y: number; w: number; h: number } {
 }
 /** Si el clic cae sobre varios objetos, la herramienta elige el que puede usar. */
 function toolApplies(item: Item | null, e: Entity): boolean {
-  if (item === 'axe') return e.asset === 'TREE';
+  if (item === 'axe' || item === 'iron_axe') return e.asset === 'TREE';
   if (item === 'pickaxe') return e.asset.startsWith('MINE_');
   if (item === 'wood') return e.id === 'stove';
   if (item === 'strawberry_seed' || item === 'wheat_seed' || item === 'water' || item === 'scissors') return e.id.startsWith('plot');

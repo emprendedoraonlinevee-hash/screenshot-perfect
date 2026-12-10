@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count } from './model';
+import { FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -31,4 +31,32 @@ describe('Sunville rules',()=>{
   it('furnace burns 2 wood for 5 minutes and makes an ingot from 5 metal in 3 minutes only while lit',()=>{const s=initialState(0);updateTime(s,0);expect(startIngot(s)).toBe(false);addItem(s,'wood',2);addFurnaceWood(s);addFurnaceWood(s);expect(count(s,'wood')).toBe(0);expect(s.furnaceUntil).toBe(FURNACE_MS);addItem(s,'metal',5);expect(startIngot(s)).toBe(true);expect(count(s,'metal')).toBe(0);updateTime(s,INGOT_MS-1);expect(count(s,'ingot')).toBe(0);updateTime(s,INGOT_MS);expect(count(s,'ingot')).toBe(1);});
   it('does not allow purchases without gold',()=>{const s=initialState(0);expect(buy(s,'furnace')).toBe(false);s.gold=1000;expect(buy(s,'furnace')).toBe(true);expect(s.gold).toBe(700);expect(count(s,'furnace')).toBe(1);});
   it('runs the Beto and Rita tutorial sequentially through the gold reward',()=>{const s=initialState(0);talk(s,'beto').apply();s.planted=4;talk(s,'beto').apply();for(const p of s.entities.filter(e=>e.id.startsWith('plot'))) {p.crop='strawberry';p.watered=true;p.readyAt=0;}s.watered=4;talk(s,'beto').apply();s.harvested=4;talk(s,'rita').apply();expect(s.quest).toBe(4);addItem(s,'wood',2);talk(s,'rita').apply();expect(s.quest).toBe(5);s.fireUntil=300000;talk(s,'rita').apply();expect(s.quest).toBe(6);expect(count(s,'wheat_seed')).toBe(4);addItem(s,'cake',1);talk(s,'rita').apply();expect(s.quest).toBe(7);addItem(s,'wheat',4);talk(s,'beto').apply();expect(s.quest).toBe(8);addItem(s,'flour',2);talk(s,'beto').apply();expect(s.quest).toBe(9);addItem(s,'metal',5);talk(s,'beto').apply();expect(s.quest).toBe(10);expect(s.gold).toBe(1000);talk(s,'beto').apply();expect(s.gold).toBe(1000);});
+});
+
+describe('recetas de estaciones con lingotes y tablas', () => {
+  it('el hacha de hierro necesita 2 lingotes y 2 tablas y sale en 4 minutos', () => {
+    const s = initialState(0);
+    addItem(s, 'ingot', 2); addItem(s, 'plank', 2);
+    expect(startStationJob(s, 'iron_axe')).toBe(true);
+    expect(count(s, 'ingot')).toBe(0); expect(count(s, 'plank')).toBe(0);
+    updateTime(s, 240000 - 1); expect(count(s, 'iron_axe')).toBe(0);
+    updateTime(s, 240000); expect(count(s, 'iron_axe')).toBe(1);
+  });
+  it('el oro y el acero exigen el horno encendido y no se pueden fundir a la vez', () => {
+    const s = initialState(0);
+    addItem(s, 'gold_ore', 6); addItem(s, 'coal', 3); addItem(s, 'ingot', 4); addItem(s, 'coal', 2);
+    expect(startStationJob(s, 'gold_ingot')).toBe(false);
+    s.furnaceUntil = s.clock + 300000;
+    expect(startStationJob(s, 'gold_ingot')).toBe(true);
+    expect(startStationJob(s, 'steel')).toBe(false);
+    updateTime(s, s.clock + 240000); expect(count(s, 'gold_ingot')).toBe(1);
+  });
+  it('la estación del horno guarda el trabajo que está haciendo', () => {
+    const s = initialState(0);
+    s.furnaceUntil = s.clock + 300000;
+    addItem(s, 'ingot', 2); addItem(s, 'coal', 2);
+    expect(startStationJob(s, 'steel')).toBe(true);
+    expect(s.furnaceJob).toBe('steel');
+    updateTime(s, s.clock + 300000); expect(count(s, 'steel')).toBe(1);
+  });
 });
