@@ -29,6 +29,14 @@ export interface ActionParticle {
   startedAt: number;
   duration: number;
 }
+/**
+ * Orden de dibujo de las parcelas: según la base (borde inferior del marco), de la más baja a la más alta.
+ * Cada parcela dibuja su marco y luego su cultivo. Así el marco de una parcela de arriba siempre queda por encima
+ * de los cultivos de las parcelas de abajo, y ninguna planta tapa el marco de una parcela más alta.
+ */
+export function plotsInDrawOrder(entities: Entity[]): Entity[] {
+  return entities.filter(e => e.id.startsWith('plot')).sort((a, b) => (b.y + b.h) - (a.y + a.h));
+}
 export class Renderer {
   private static imageCache = new Map<string,HTMLImageElement>();
   images = Renderer.imageCache;
@@ -317,7 +325,7 @@ export class Renderer {
     if(s.scene==='SUNVILLE')this.drawPlaza(c,time);
     type Row={baseY:number;e?:Entity;p?:RemotePlayer;self?:boolean};
     // Las parcelas son suelo: se dibujan antes que todo lo ordenado por base, así el personaje siempre camina por encima.
-    for(const e of sceneEntities(s))if(e.id.startsWith('plot'))this.drawEntity(c,e,s,time);
+    for(const e of plotsInDrawOrder(sceneEntities(s)))this.drawEntity(c,e,s,time);
     const list:Row[]=sceneEntities(s).filter(e=>!e.id.startsWith('plot')).map(e=>({baseY:e.y+e.h,e}));
     for(const p of s.remotePlayers)list.push({baseY:p.y,p});
     list.push({baseY:s.player.y,self:true});list.sort((a,b)=>a.baseY-b.baseY);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ASSETS, CROP_FRAMES, CROP_SCALE } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
-import { Renderer } from "./renderer";
+import { plotsInDrawOrder, Renderer } from "./renderer";
 
 function createContext() {
   const context = {
@@ -219,5 +219,17 @@ describe("Plot planting visuals", () => {
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
     expect(share).toBeGreaterThanOrEqual(0.7);
     expect(share).toBeLessThanOrEqual(0.8);
+  });
+});
+
+describe("Plot draw order", () => {
+  it("draws the lowest plots first so an upper frame is never covered by a plant from below", () => {
+    const state = initialState(0);
+    const plots = state.entities.filter((entity) => entity.id.startsWith("plot"));
+    const ordered = plotsInDrawOrder([...plots].reverse());
+    const bases = ordered.map((entity) => entity.y + entity.h);
+    expect(bases).toEqual([...bases].sort((a, b) => b - a));
+    expect(ordered.every((entity) => entity.id.startsWith("plot"))).toBe(true);
+    expect(ordered.length).toBe(plots.length);
   });
 });
