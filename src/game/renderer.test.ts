@@ -193,7 +193,7 @@ describe("Plot planting visuals", () => {
     expect(calls.mock.invocationCallOrder[cropIndex] ?? 0).toBeGreaterThan(calls.mock.invocationCallOrder[0] ?? 0);
   });
 
-  it("centers the crop on the plot's center point", () => {
+  it("lowers the crop base 9px below plot center without shifting it horizontally", () => {
     const renderer = new Renderer();
     const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
     renderer.images.set("CULTIVOS", sheet);
@@ -214,8 +214,8 @@ describe("Plot planting visuals", () => {
     expect([sx, sy, sw, sh]).toEqual([757, 728, 153, 266]);
     const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
     expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-    // The base (bottom edge) of the crop sits on the plot's center point; the plant grows upward.
-    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(art.y + art.h / 2, 5);
+    // The crop base is lowered 9 logical pixels from the plot's center point.
+    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(art.y + art.h / 2 + 9, 5);
     // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
