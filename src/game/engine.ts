@@ -7,6 +7,14 @@ export const DEFAULT_ZOOM = 2.65;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Distancia máxima, desde la base del objeto, para usarlo sin estar encima de él. */
 const USE_RANGE = 50;
+/** Zona donde un clic selecciona el objeto. La mina usa sólo su parte visible (sin el margen de la tira), no todo el sprite. */
+function clickBox(e: Entity): { x: number; y: number; w: number; h: number } {
+  if (!e.asset.startsWith('MINE_')) return { x: e.x, y: e.y, w: e.w, h: e.h };
+  const size: { height: number; baseInset?: number; topInset?: number } = ASSETS[e.asset as keyof typeof ASSETS];
+  const top = e.y + (e.h - size.height) + (size.baseInset ?? 0) + (size.topInset ?? 0);
+  const w = footprintWidth(e.asset as keyof typeof ASSETS);
+  return { x: e.x + (e.w - w) / 2, y: top, w, h: e.y + e.h - top };
+}
 /** Si el clic cae sobre varios objetos, la herramienta elige el que puede usar. */
 function toolApplies(item: Item | null, e: Entity): boolean {
   if (item === 'axe') return e.asset === 'TREE';
@@ -136,7 +144,7 @@ export class GameEngine {
     if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried)Object.assign(this.carried,{x:test.x,y:test.y});else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
-    const under=sceneEntities(s).filter(e=>x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
+    const under=sceneEntities(s).filter(e=>{const b=clickBox(e);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;}).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
     const hit=under.find(e=>toolApplies(item,e))??under[0];
     this.pending=null;
     if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
