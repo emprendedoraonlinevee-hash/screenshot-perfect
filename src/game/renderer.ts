@@ -1,4 +1,4 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CARPENTRY_FRAME_SHIFT_PX, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, CARPENTRY_BACK_EDGE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -117,7 +117,10 @@ export class Renderer {
       if(image?.complete&&image.naturalWidth){
         const houseBase=footprint(e);const baseY=houseBase.y+houseBase.h;
         c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-        c.drawImage(image,x+w/2-(size.anchorX??size.width/2),baseY-size.height+(size.baseInset??0),size.width,size.height);
+        const houseX=x+w/2-(size.anchorX??size.width/2),houseY=baseY-size.height+(size.baseInset??0);
+        c.drawImage(image,houseX,houseY,size.width,size.height);
+        // Cocina encendida dentro de la casa: humo suave que sale por la chimenea.
+        if(s.fireUntil>s.clock){const k=size.width/HOUSE_SOURCE_WIDTH;this.chimneySmoke(c,houseX+HOUSE_CHIMNEY_TOP_PX.x*k,houseY+HOUSE_CHIMNEY_TOP_PX.y*k,time);}
       }
       c.restore();return;
     }else if(e.asset.startsWith('MINE_')){
@@ -195,6 +198,27 @@ export class Renderer {
     c.restore();
   }
   /** Humo: hilos finos y ondulados que suben desde la chimenea y se desvanecen. */
+  /** Humo fino de cigarrillo: volutas que nacen en la chimenea, suben, se ensanchan y se desvanecen. */
+  private chimneySmoke(c:CanvasRenderingContext2D,cx:number,cy:number,time:number){
+    const life=5200,wisps=3,maxRise=40;c.save();c.lineCap='round';c.lineJoin='round';
+    for(let i=0;i<wisps;i++){
+      const p=((time+i*life/wisps)%life)/life;
+      const alpha=0.4*Math.min(1,p/0.12)*(1-p);
+      if(alpha<=0.01)continue;
+      const rise=p*maxRise,amp=1+p*5,phase=i*2.1+time/900;
+      c.strokeStyle=`rgba(222,222,228,${alpha.toFixed(3)})`;c.lineWidth=0.7+p*1.8;
+      c.beginPath();
+      for(let j=0;j<=10;j++){
+        const q=j/10;const sx=cx+Math.sin(q*3.2+phase)*amp*q;const sy=cy-rise*q;
+        if(j)c.lineTo(sx,sy);else c.moveTo(sx,sy);
+      }
+      c.stroke();
+      // Pequeña nube difusa en la punta de la voluta.
+      c.fillStyle=`rgba(226,226,232,${(0.1*(1-p)).toFixed(3)})`;
+      c.beginPath();c.arc(cx+Math.sin(phase+3.2)*amp,cy-rise,1.5+p*4,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
   private furnaceSmoke(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number){
     const cx=ox+317*k,cy=top+54*k,life=2.8;c.lineCap='round';c.strokeStyle='#8e8e94';c.lineWidth=0.5;
     for(let i=0;i<3;i++){const t0=(time/1000+i*0.9)%life;c.globalAlpha=0.55*(1-t0/life);c.beginPath();

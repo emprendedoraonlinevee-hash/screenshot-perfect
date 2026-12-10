@@ -144,3 +144,28 @@ describe("Renderer sprite smoothing", () => {
     expect(drawToolSprite).not.toHaveBeenCalled();
   });
 });
+
+describe("House chimney smoke", () => {
+  function smokeContext() {
+    const context = createContext() as unknown as Record<string, unknown>;
+    for (const name of ["beginPath", "moveTo", "lineTo", "stroke", "fill", "arc", "lineCap"]) context[name] = name === "lineCap" ? "butt" : vi.fn();
+    return context as unknown as CanvasRenderingContext2D & Record<string, ReturnType<typeof vi.fn>>;
+  }
+
+  it("draws smoke from the chimney only while the kitchen fire is lit", () => {
+    const renderer = new Renderer();
+    renderer.images.set("HOUSE", { complete: true, naturalWidth: 1248, naturalHeight: 832 } as HTMLImageElement);
+    const state = initialState(0);
+    const house = state.entities.find((entity) => entity.id === "house");
+    if (!house) throw new Error("Missing house in initial state");
+
+    const cold = smokeContext();
+    renderer.drawEntity(cold, house, state, 1000);
+    expect(cold.stroke).not.toHaveBeenCalled();
+
+    const lit = smokeContext();
+    renderer.drawEntity(lit, house, { ...state, fireUntil: state.clock + 60000 }, 1000);
+    expect(lit.stroke).toHaveBeenCalled();
+    expect(lit.moveTo).toHaveBeenCalledWith(expect.closeTo(537.4, 1), expect.any(Number));
+  });
+});

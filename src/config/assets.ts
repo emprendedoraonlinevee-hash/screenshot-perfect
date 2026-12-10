@@ -52,6 +52,10 @@ export const ASSETS = {
 export type AssetKey = keyof typeof ASSETS;
 /** Borde izquierdo del tocón dentro de arbol_t1.png, en píxeles del PNG (recorte exacto). */
 export const TREE_STUMP_OFFSET_PX = 249;
+
+/** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
+export const HOUSE_SOURCE_WIDTH = 1248;
+export const HOUSE_CHIMNEY_TOP_PX = { x: 837, y: 138 };
 /** Última fila con píxeles visibles del tronco del árbol y del tocón (en píxeles de su PNG de 1200 y 207 px). */
 export const TREE_TRUNK_BOTTOM_ROW = 1068;
 /** Desplazamiento horizontal (px del PNG) de cada estado del banco de carpintería respecto al reposo; el cuerpo de la mesa queda fijo. */
