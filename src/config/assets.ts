@@ -31,7 +31,8 @@ export const ASSETS = {
   // Gallinero: tira de 3 estados (vacío, 1 gallina, 2 gallinas). Escala 90 px lógicos para el cuerpo (378 px del PNG); base y ancla medidas en píxeles.
   CHICKEN_COOP: { url: '/assets/gallinero_alisado.png', width: 109.21, height: 182.86, frames: 3, baseInset: 56.64, anchorX: 57.39, footprintW: 80 },
   CHICKEN: { url: null, width: 24, height: 28 },
-  COW: { url: null, width: 70, height: 50 },
+  // Vaca: tira de 3 fotogramas (de pie, cabeza a medio agachar, pastando). Fotograma de 464×752 px del PNG, escala 0,22; base medida en la pezuña del fotograma de pie.
+  COW: { url: '/assets/vaca_sheet.png', width: 102.08, height: 165.44, frames: 3, baseInset: 43.12, anchorX: 51.04, footprintW: 88 },
   PIG: { url: null, width: 54, height: 40 },
   // Horno de fundición: 2 estados (puerta cerrada encendida / abierta apagada). Cuerpo de 88 px lógicos; base, ancla y cima medidas en el PNG.
   FURNACE: { url: '/assets/horno_sheet.png', width: 130.86, height: 129.42, frames: 2, baseInset: 8.24, anchorX: 65.44, topInset: 10.51, footprintW: 80 },

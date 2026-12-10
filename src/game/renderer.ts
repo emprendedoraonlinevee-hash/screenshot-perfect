@@ -142,6 +142,12 @@ export class Renderer {
       // El contador va justo encima del tocón (caja a 2 px de su borde superior).
       if(stumped)this.timer(c,e,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,drawY-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
+    }else if(e.asset==='COW'){
+      // Vaca: 3 fotogramas que se alternan en secuencia cada 2,5 s (pastando). Cada vaca empieza en un punto distinto del ciclo.
+      const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS.COW;const frames=size.frames??3;
+      const state=Math.floor((time+((e.x*37+e.y*11)%(frames*2500)))/2500)%frames;
+      const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
     }else if(e.asset==='CHICKEN_COOP'){
       // Tira de 3 estados: 0, 1 o 2 gallinas en el techo. Se ancla en la base del footprint.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??3;const state=Math.min(frames-1,Math.max(0,e.chickens??0));
@@ -179,7 +185,7 @@ export class Renderer {
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'){r(0,15,w,h-15,'#b4a37c');r(0,3,w,18,'#7d8b6b');r(8,24,w-16,h-24,'#d7c89e');r(w/2-18,h-54,36,54,'#7b7355');r(w/2-12,h-47,24,47,'#9a8962');r(w/2+6,h-30,4,5,'#ead19a');if(e.id!=='exit'){r(8,35,w-16,24,'#eee2b9');this.text(c,e.id==='pets'?'ANIMALES':e.id==='market'?'MERCADO':'BANCO',x+w/2,y+51,C.dark,10);}
-    } else if(e.asset==='COW'||e.asset==='PIG'){r(4,12,w-8,h-22,e.asset==='COW'?'#ede7d0':'#d6a491');r(w-20,0,20,28,e.asset==='COW'?'#ded9c4':'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');if(e.asset==='COW')r(19,17,17,12,'#776f60');}
+    } else if(e.asset==='PIG'){r(4,12,w-8,h-22,'#d6a491');r(w-20,0,20,28,'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');}
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
   }
   /** Luz de fuego dentro de la rejilla: halo rojo con núcleo amarillo que parpadea. `power` (0–1) sube al encender y baja al apagar. */
