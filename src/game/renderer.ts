@@ -1,4 +1,4 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SHEET_BY_TYPE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SHEET_BY_TYPE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -289,7 +289,7 @@ export class Renderer {
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     // Ancla la base del tallo/raíz (no los frutos colgantes) en el centro geométrico de la parcela.
     const art=plotArtRect(x,y,w,h);const ax=art.x+art.w/2,ay=art.y+art.h/2;
-    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay-(baseY-y0)*scale,dw,dh);
+    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay+CROP_DRAW_OFFSET_Y-(baseY-y0)*scale,dw,dh);
   }
   /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
   private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){

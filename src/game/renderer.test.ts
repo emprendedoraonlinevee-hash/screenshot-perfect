@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -219,15 +219,15 @@ describe("Plot planting visuals", () => {
         const [x0, y0, x1, y1] = CROP_FRAMES[row]![stage]!;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * CROP_SCALE).toBeCloseTo(art.y + art.h / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * CROP_SCALE).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
     }
 
-    // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
+    // The widest crop (strawberry harvest) must overhang the plot art.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
-    expect(share).toBeGreaterThanOrEqual(0.7);
-    expect(share).toBeLessThanOrEqual(0.8);
+    expect(share).toBeCloseTo(1.1, 5);
+    expect(share * ASSETS.PLOT_EMPTY.width).toBeGreaterThan(plot.w * PLOT_DRAW_SCALE);
   });
 
   it("anchors all 12 new crop phases at the plot center", () => {
@@ -256,11 +256,13 @@ describe("Plot planting visuals", () => {
         const [x0, y0, x1, y1] = CROP_FRAMES_2[row]![stage]!;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
     }
     const widestFrame = Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
-    expect((widestFrame * CROP_SCALE_2) / ASSETS.PLOT_EMPTY.width).toBeCloseTo(0.75, 5);
+    const share = (widestFrame * CROP_SCALE_2) / ASSETS.PLOT_EMPTY.width;
+    expect(share).toBeCloseTo(1.1, 5);
+    expect(share * ASSETS.PLOT_EMPTY.width).toBeGreaterThan(plot.w * PLOT_DRAW_SCALE);
   });
 });
 

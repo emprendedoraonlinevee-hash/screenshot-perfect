@@ -106,10 +106,10 @@ export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2'> = {
   strawberry: 'CULTIVOS', carrot: 'CULTIVOS', wheat: 'CULTIVOS', corn: 'CULTIVOS',
   lettuce: 'CULTIVOS_2', tomato: 'CULTIVOS_2', blueberry: 'CULTIVOS_2', pumpkin: 'CULTIVOS_2',
 };
-// Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho (fresa cosechada) ocupa 75 % del ancho de la parcela. Las plantas altas pueden sobresalir hacia arriba.
-export const CROP_SCALE = (0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
-// La hoja 2 mantiene la misma anchura visual máxima aunque sus recortes sean mayores.
-export const CROP_SCALE_2 = (0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
+// El cultivo más ancho de cada hoja ocupa 110 % del ancho lógico de la parcela y sobresale del marco.
+export const CROP_SCALE = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_SCALE_2 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_DRAW_OFFSET_Y = 12;
 
 /** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
 export const HOUSE_SOURCE_WIDTH = 1248;
