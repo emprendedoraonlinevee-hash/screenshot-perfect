@@ -43,7 +43,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Rita', text: 'Para el horno nuevo del pueblo: 1 acero.', items: [['steel', 1]], gold: 260, xp: 80 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, carpentryJob: 'plank', furnaceUntil: 0, furnaceAt: 0, furnaceJob: 'ingot', furnaceWood: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 56, 56, 56, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, carpentryJob: 'plank', furnaceUntil: 0, furnaceAt: 0, furnaceJob: 'ingot', furnaceWood: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
@@ -86,15 +86,20 @@ export function canPlace(s: GameState, e: Entity): boolean {
   const plotOverlap = e.id.startsWith('plot') && sceneEntities(s).some(o => o.id !== e.id && o.id.startsWith('plot') && !o.removed && overlaps(e, o));
   return !plotOverlap && base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
 }
-/** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 15 px, en los 4 lados, sin superponerse. */
+/** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 5 px, en los 4 lados, sin superponerse. */
 export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   if (!e.id.startsWith('plot')) return { x:e.x, y:e.y };
   const plots = others.filter(p => p.id !== e.id && p.id.startsWith('plot') && !p.removed);
   const hitsPlot = (x:number, y:number) => plots.some(p => x < p.x+p.w && x+e.w > p.x && y < p.y+p.h && y+e.h > p.y);
-  let x = e.x, y = e.y, dx = 15, dy = 15;
-  for (const p of plots) {
-    if (e.y < p.y+p.h+15 && e.y+e.h > p.y-15) for (const sx of [p.x-e.w, p.x+p.w, p.x]) if (Math.abs(sx-e.x) < dx && !hitsPlot(sx, e.y)) { x = sx; dx = Math.abs(sx-e.x); }
-    if (e.x < p.x+p.w+15 && e.x+e.w > p.x-15) for (const sy of [p.y-e.h, p.y+p.h, p.y]) if (Math.abs(sy-e.y) < dy && !hitsPlot(e.x, sy)) { y = sy; dy = Math.abs(sy-e.y); }
+  const SNAP_PX = 5;
+  let x = e.x, y = e.y;
+  // Dos pasadas: la segunda alinea en X usando la Y ya encajada (y al revés), así queda borde con borde en los 4 lados.
+  for (let pass = 0; pass < 2; pass++) {
+    let dx = SNAP_PX, dy = SNAP_PX;
+    for (const p of plots) {
+      if (y < p.y+p.h+SNAP_PX && y+e.h > p.y-SNAP_PX) for (const sx of [p.x-e.w, p.x+p.w, p.x]) if (Math.abs(sx-e.x) < dx && !hitsPlot(sx, y)) { x = sx; dx = Math.abs(sx-e.x); }
+      if (x < p.x+p.w+SNAP_PX && x+e.w > p.x-SNAP_PX) for (const sy of [p.y-e.h, p.y+p.h, p.y]) if (Math.abs(sy-e.y) < dy && !hitsPlot(x, sy)) { y = sy; dy = Math.abs(sy-e.y); }
+    }
   }
   if (!hitsPlot(x, y)) return { x, y };
   if (x !== e.x && !hitsPlot(x, e.y)) return { x, y: e.y };
@@ -378,7 +383,7 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   if (inv['feed']) { inv['cow_food'] = (inv['cow_food'] ?? 0) + inv['feed']; delete inv['feed']; }
   s.hotbar = s.hotbar.map(i => ((i as string) === 'feed' ? 'cow_food' : i)) as GameState['hotbar'];
   // Parcelas caminables (suelo) y NPC con caja sólida; también se corrige en guardados antiguos.
-  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = 0; e.fh = 0; e.solid = false; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
+  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = 0; e.fh = 0; e.solid = false; e.w = 56; e.h = 56; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
   return s;
 }
 

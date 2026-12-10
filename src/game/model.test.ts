@@ -4,9 +4,9 @@ describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
   it('removes consumed items from cursor and hotbar',()=>{const s=initialState(0);addItem(s,'strawberry_seed',1);s.selected='strawberry_seed';consume(s,'strawberry_seed');expect(s.selected).toBeNull();expect(s.hotbar).not.toContain('strawberry_seed');});
-  it('snaps plots edge to edge vertically, stacking below and above, within 15 pixels',()=>{const top=entity('plotA','PLOT_EMPTY','Parcela',420,465,56,48,0,0,true);const below=entity('plotB','PLOT_EMPTY','Parcela',423,520,56,48,0,0,true);expect(magneticSnap(below,[top])).toEqual({x:420,y:513});const above=entity('plotC','PLOT_EMPTY','Parcela',423,410,56,48,0,0,true);expect(magneticSnap(above,[top])).toEqual({x:420,y:417});above.y=390;expect(magneticSnap(above,[top])).toEqual({x:423,y:390});});
-  it('a plot dropped on top of another is pushed to the nearest free edge, never overlapping',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,48,0,0,true);const dropped=entity('plotB','PLOT_EMPTY','Parcela',330,400,56,48,0,0,true);const pos=magneticSnap(dropped,[p]);expect(pos).toEqual({x:356,y:400});const moved={...dropped,...pos};expect(overlaps(moved,p)).toBe(false);});
-  it('only plots snap to a neighboring edge within 15 pixels',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,48,0,0,true);const near=entity('plotB','PLOT_EMPTY','Parcela',370,400,56,48,0,0,true);expect(magneticSnap(near,[p])).toEqual({x:356,y:400});near.x=372;expect(magneticSnap(near,[p]).x).toBe(372);expect(magneticSnap({...near,id:'tree'},[p]).x).toBe(372);});
+  it('snaps plots edge to edge vertically, stacking below and above, within 5 pixels',()=>{const top=entity('plotA','PLOT_EMPTY','Parcela',420,465,56,56,0,0,true);const below=entity('plotB','PLOT_EMPTY','Parcela',423,517,56,56,0,0,true);expect(magneticSnap(below,[top])).toEqual({x:420,y:521});const above=entity('plotC','PLOT_EMPTY','Parcela',423,413,56,56,0,0,true);expect(magneticSnap(above,[top])).toEqual({x:420,y:409});above.y=390;expect(magneticSnap(above,[top])).toEqual({x:423,y:390});});
+  it('a plot dropped on top of another is pushed to the nearest free edge, never overlapping',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,56,0,0,true);const dropped=entity('plotB','PLOT_EMPTY','Parcela',330,400,56,56,0,0,true);const pos=magneticSnap(dropped,[p]);expect(pos).toEqual({x:356,y:400});const moved={...dropped,...pos};expect(overlaps(moved,p)).toBe(false);});
+  it('only plots snap to a neighboring edge within 5 pixels',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,56,0,0,true);const near=entity('plotB','PLOT_EMPTY','Parcela',358,400,56,56,0,0,true);expect(magneticSnap(near,[p])).toEqual({x:356,y:400});near.x=362;expect(magneticSnap(near,[p]).x).toBe(362);expect(magneticSnap({...near,id:'tree'},[p]).x).toBe(362);});
   it('collides with bases, not the canopy, and permits art outside island edges',()=>{const s=initialState(0);const tree=entity('tree','TREE','Roble',55,100,100,140,24,24,true);expect(footprint(tree)).toEqual({x:93,y:216,w:24,h:24});expect(canPlace(s,{...tree,x:65})).toBe(true);s.player={x:225,y:300};movePlayer(s,10,0);expect(s.player.x).toBe(235);});
   it('keeps the house interaction footprint unchanged for its taller sprite',()=>{const house=initialState(0).entities.find(e=>e.id==='house')!;expect(footprint(house)).toEqual({x:415,y:340,w:150,h:46});expect(house.y+house.h).toBe(386);});
   it('grants seeds once, moves to watering only after four plantings, and grows in exactly 60 seconds',()=>{const s=initialState(0);talk(s,'beto').apply();talk(s,'beto').apply();expect(count(s,'strawberry_seed')).toBe(4);const plots=s.entities.filter(e=>e.id.startsWith('plot'));s.selected='strawberry_seed';for(const p of plots)action(s,p);expect(questProgress(s)).toBe(4);talk(s,'beto').apply();expect(s.quest).toBe(2);s.selected='water';for(const p of plots)action(s,p);expect(s.water).toBe(16);updateTime(s,59999);expect(ready(plots[0]!,s)).toBe(false);updateTime(s,60000);expect(ready(plots[0]!,s)).toBe(true);talk(s,'beto').apply();expect(s.quest).toBe(3);expect(count(s,'scissors')).toBe(1);});
@@ -64,16 +64,16 @@ describe('recetas de estaciones con lingotes y tablas', () => {
 });
 
 describe('imán de parcelas en los 4 lados', () => {
-  const base = () => entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 48, 0, 0, true);
-  const plot = (id: string, x: number, y: number) => entity(id, 'PLOT_EMPTY', 'Parcela', x, y, 56, 48, 0, 0, true);
+  const base = () => entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
+  const plot = (id: string, x: number, y: number) => entity(id, 'PLOT_EMPTY', 'Parcela', x, y, 56, 56, 0, 0, true);
   it('encaja a la izquierda, derecha, arriba y abajo, borde con borde', () => {
     const p = base();
     expect(magneticSnap(plot('plotG', 249, 402), [p]).x).toBe(244);
     expect(magneticSnap(plot('plotG', 353, 402), [p]).x).toBe(356);
-    expect(magneticSnap(plot('plotG', 302, 349), [p]).y).toBe(352);
-    expect(magneticSnap(plot('plotG', 302, 451), [p]).y).toBe(448);
+    expect(magneticSnap(plot('plotG', 302, 347), [p]).y).toBe(344);
+    expect(magneticSnap(plot('plotG', 302, 453), [p]).y).toBe(456);
   });
-  it('no encaja a 15 px o más', () => {
+  it('no encaja a 5 px o más', () => {
     const p = base();
     expect(magneticSnap(plot('plotG', 228, 402), [p]).x).toBe(228);
   });
@@ -132,7 +132,7 @@ describe('molino, maíz y comida de animales', () => {
   });
   it('el maíz se planta en una parcela y se cosecha al inventario', () => {
     const s = initialState(0);
-    const plot = entity('plotZ', 'PLOT_EMPTY', 'Parcela', 420, 465, 56, 48, 0, 0, true);
+    const plot = entity('plotZ', 'PLOT_EMPTY', 'Parcela', 420, 465, 56, 56, 0, 0, true);
     addItem(s, 'corn_seed', 1); s.selected = 'corn_seed';
     action(s, plot);
     expect(plot.crop).toBe('corn');

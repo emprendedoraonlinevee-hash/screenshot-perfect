@@ -9,7 +9,8 @@ export const ASSETS = {
   // Borde izquierdo del tocón dentro de arbol_t1.png (px del PNG): el tocón es un recorte exacto en esa posición.
   // Así el tocón ocupa el mismo sitio que la base del árbol.
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
-  PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 48 },
+  // Parcela cuadrada, como su PNG (816×816 px de marco): 56×56 para no deformar el arte y que el imán use el tamaño real.
+  PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 56 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
