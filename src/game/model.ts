@@ -167,8 +167,8 @@ export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): bo
   if(recipe==='cake') {if(s.fireUntil<=s.clock||s.cookAt>0||count(s,'strawberry')<4||count(s,'flour')<1||count(s,'egg')<2)return false;consume(s,'strawberry',4);consume(s,'flour');consume(s,'egg',2);s.cookAt=s.clock+60000;return true;}
   if(s.millAt>0||count(s,'wheat')<2)return false;consume(s,'wheat',2);s.millRecipe=recipe;s.millAt=s.clock+60000;return true;
 }
-/** Banco de carpintería: 4 maderas T1 se convierten en 1 tabla de madera en 5 segundos. */
-export const CARPENTRY_MS = 5000;
+/** Banco de carpintería: 4 maderas T1 se convierten en 1 tabla de madera en 3 minutos. */
+export const CARPENTRY_MS = 180000;
 export function startCarpentry(s: GameState): boolean {
   if (s.carpentryAt > 0 || count(s, 'wood') < 4) return false;
   consume(s, 'wood', 4); s.carpentryAt = s.clock + CARPENTRY_MS;

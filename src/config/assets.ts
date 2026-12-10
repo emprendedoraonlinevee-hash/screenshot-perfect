@@ -52,6 +52,8 @@ export type AssetKey = keyof typeof ASSETS;
 export const TREE_STUMP_OFFSET_PX = 249;
 /** Última fila con píxeles visibles del tronco del árbol y del tocón (en píxeles de su PNG de 1200 y 207 px). */
 export const TREE_TRUNK_BOTTOM_ROW = 1068;
+/** Desplazamiento horizontal (px del PNG) de cada estado del banco de carpintería respecto al reposo; el cuerpo de la mesa queda fijo. */
+export const CARPENTRY_FRAME_SHIFT_PX = [0, 8, 15, 23];
 export const TREE_STUMP_BOTTOM_ROW = 194;
 
 /** Ancho de la caja de colisión de un objeto colocable: footprintW si lo define, si no, ancho − 14. */
