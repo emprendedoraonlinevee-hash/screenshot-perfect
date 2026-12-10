@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS } from "../config/assets";
+import { ASSETS, CROP_FRAMES, CROP_SCALE } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { Renderer } from "./renderer";
 
@@ -174,7 +174,9 @@ describe("Plot planting visuals", () => {
   it("draws the framed plot and then the planted crop on top of it", () => {
     const renderer = new Renderer();
     const image = { complete: true, naturalWidth: 894, naturalHeight: 894 } as HTMLImageElement;
+    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
     renderer.images.set("PLOT_EMPTY", image);
+    renderer.images.set("CULTIVOS", sheet);
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
@@ -184,9 +186,37 @@ describe("Plot planting visuals", () => {
     renderer.drawEntity(context, plot, state, 0);
 
     expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, plot.x, plot.y, plot.w, plot.h);
-    expect(context.fillRect).toHaveBeenCalled();
-    const imageCall = (context.drawImage as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0] ?? 0;
-    const rectCall = (context.fillRect as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0] ?? 0;
-    expect(rectCall).toBeGreaterThan(imageCall);
+    const calls = (context.drawImage as unknown as { mock: { calls: unknown[][]; invocationCallOrder: number[] } });
+    const cropIndex = calls.mock.calls.findIndex((args) => args[0] === sheet);
+    expect(cropIndex).toBeGreaterThan(-1);
+    expect(calls.mock.invocationCallOrder[cropIndex] ?? 0).toBeGreaterThan(calls.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("centers the crop on the plot's center point", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
+    renderer.images.set("CULTIVOS", sheet);
+    const state = initialState(0);
+    const plot = state.entities.find((entity) => entity.id === "plot0");
+    if (!plot) throw new Error("Missing plot0 in initial state");
+    plot.crop = "corn";
+    plot.watered = true;
+    plot.readyAt = state.clock;
+    const context = createContext();
+
+    renderer.drawEntity(context, plot, state, 0);
+
+    const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
+    if (!call) throw new Error("Crop was not drawn");
+    const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];
+    // Corn harvest frame in the sheet: row 3, column 2.
+    expect([sx, sy, sw, sh]).toEqual([757, 768, 153, 226]);
+    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + plot.w / 2, 5);
+    expect((dy ?? 0) + (dh ?? 0) / 2).toBeCloseTo(plot.y + plot.h / 2, 5);
+    // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
+    const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
+    const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
+    expect(share).toBeGreaterThanOrEqual(0.7);
+    expect(share).toBeLessThanOrEqual(0.8);
   });
 });

@@ -155,6 +155,15 @@ export function stairTrigger(s: GameState): boolean {
   return sceneEntities(s).some(e => e.asset === 'STAIRS' && overlaps(feet, e) && useStairs(s, e));
 }
 export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt ?? Infinity)<=s.clock; }
+/** Tiempo de crecimiento de un cultivo regado. */
+export const CROP_GROW_MS = 60000;
+/** Fase visual del cultivo: 0 brote, 1 crecido, 2 cosecha. Sin riego o a menos de la mitad del tiempo, brote; después, crecido; lista, cosecha. */
+export function cropStage(e: Entity, s: GameState): 0 | 1 | 2 {
+  if (!e.watered) return 0;
+  if (ready(e, s)) return 2;
+  const progress = 1 - ((e.readyAt ?? s.clock) - s.clock) / CROP_GROW_MS;
+  return progress < 0.5 ? 0 : 1;
+}
 /** Vaca: cada alimentación inicia un ciclo de 1 h: 50 min comiendo y 10 min de descanso de pie. */
 export const COW_CYCLE_MS = 3600000;
 export const COW_REST_MS = 600000;
@@ -225,7 +234,7 @@ export function action(s: GameState, e: Entity): string {
   const tool=s.selected;
   if(e.id.startsWith('plot')) {
     if((tool==='strawberry_seed'||tool==='wheat_seed'||tool==='corn_seed')&&!e.crop&&consume(s,tool)) {e.crop=tool==='strawberry_seed'?'strawberry':tool==='corn_seed'?'corn':'wheat';e.watered=false;s.planted++;return 'Semilla plantada. ¡Ahora necesita agua!';}
-    if(tool==='water'&&e.crop&&!e.watered) {if(s.water<=0)return 'La regadera está vacía. Visita la fuente de Sunville.';e.watered=true;e.readyAt=s.clock+60000;s.water--;s.watered++;return 'Parcela regada. Crecerá en 01:00.';}
+    if(tool==='water'&&e.crop&&!e.watered) {if(s.water<=0)return 'La regadera está vacía. Visita la fuente de Sunville.';e.watered=true;e.readyAt=s.clock+CROP_GROW_MS;s.water--;s.watered++;return 'Parcela regada. Crecerá en 01:00.';}
     if(tool==='scissors'&&e.crop&&ready(e,s)) {addItem(s,e.crop,1);delete e.crop;delete e.readyAt;e.watered=false;s.harvested++;return '¡Cosecha recogida!';}
     return e.crop?(ready(e,s)?'Equipa las tijeras para cosechar.':e.watered?'Tu cultivo está creciendo.':'Equipa la regadera para regar.'):'Equipa semillas desde la mochila para plantar.';
   }

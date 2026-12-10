@@ -11,6 +11,8 @@ export const ASSETS = {
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
   // Parcela cuadrada, como su PNG (816×816 px de marco): 56×56 para no deformar el arte y que el imán use el tamaño real.
   PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 56 },
+  // Hoja de cultivos: 3 columnas (brote, crecido, cosecha) × 4 filas (fresa, zanahoria, trigo, maíz). Recortes en CROP_FRAMES.
+  CULTIVOS: { url: '/assets/cultivos/cultivos_sheet_1.png', width: 1024 / 3, height: 256 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
@@ -64,6 +66,21 @@ export type AssetKey = keyof typeof ASSETS;
 export const TREE_STUMP_OFFSET_PX = 249;
 /** Marco exterior de la parcela dentro de parcela_v2.png (sx, sy, sw, sh). */
 export const PLOT_FRAME_PX = { x: 39, y: 39, w: 816, h: 816 };
+// Recorte del contenido de cada cultivo en la hoja (x0, y0, x1, y1). Filas: tipo de cultivo; columnas: fase (0 brote, 1 crecido, 2 cosecha). Medido por píxeles de la hoja.
+export const CROP_FRAMES: readonly (readonly (readonly [number, number, number, number])[])[] = [
+  [[150, 119, 208, 185], [439, 78, 577, 207], [738, 50, 937, 238]],   // 0 fresa
+  [[131, 367, 221, 439], [429, 304, 587, 457], [765, 269, 904, 512]], // 1 zanahoria
+  [[142, 558, 205, 697], [457, 522, 561, 711], [785, 512, 877, 768]], // 2 trigo
+  [[151, 822, 193, 939], [431, 779, 592, 968], [757, 768, 910, 994]], // 3 maíz
+];
+// Fila de la hoja para cada cultivo sembrado.
+export const CROP_ROW: Record<string, number> = { strawberry: 0, carrot: 1, wheat: 2, corn: 3 };
+// Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho ocupa 75 % del ancho de la parcela y el más alto cabe en 92 % del alto (no sobresale).
+export const CROP_SCALE = (() => {
+  const widths = CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0);
+  const heights = CROP_FRAMES.flat().map(([, y0, , y1]) => y1 - y0);
+  return Math.min((0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...widths), (0.92 * ASSETS.PLOT_EMPTY.height) / Math.max(...heights));
+})();
 
 /** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
 export const HOUSE_SOURCE_WIDTH = 1248;
