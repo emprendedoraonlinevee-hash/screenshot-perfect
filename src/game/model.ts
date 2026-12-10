@@ -107,7 +107,7 @@ export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   const hitsPlot = (x:number, y:number) => plots.some(p => x < p.x+p.w && x+e.w > p.x && y < p.y+p.h && y+e.h > p.y);
   const SNAP_PX = 15;
   let x = e.x, y = e.y;
-  // Dos pasadas: la segunda alinea en X usando la Y ya encajada (y al revés), así queda borde con borde en los 4 lados.
+  // 1) Encaje a menos de SNAP_PX en los 4 lados. Dos pasadas: la segunda vuelve a alinear X con la Y ya encajada.
   for (let pass = 0; pass < 2; pass++) {
     let dx = SNAP_PX, dy = SNAP_PX;
     for (const p of plots) {
@@ -115,17 +115,23 @@ export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
       if (x < p.x+p.w+SNAP_PX && x+e.w > p.x-SNAP_PX) for (const sy of [p.y-e.h, p.y+p.h, p.y]) if (Math.abs(sy-e.y) < dy && !hitsPlot(x, sy)) { y = sy; dy = Math.abs(sy-e.y); }
     }
   }
+  // 2) Contacto: si una parcela toca a otra por un lado, se alinea también en el otro eje, borde con borde, aunque esté más lejos de SNAP_PX.
+  for (const p of plots) {
+    const sharesX = x < p.x+p.w && x+e.w > p.x, sharesY = y < p.y+p.h && y+e.h > p.y;
+    if (sharesX && (Math.abs(y-(p.y+p.h)) < SNAP_PX || Math.abs(y+e.h-p.y) < SNAP_PX)) {
+      const opts = [p.x, p.x+p.w-e.w].filter(sx => !hitsPlot(sx, y)).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x));
+      if (opts[0] !== undefined) x = opts[0];
+    }
+    if (sharesY && (Math.abs(x-(p.x+p.w)) < SNAP_PX || Math.abs(x+e.w-p.x) < SNAP_PX)) {
+      const opts = [p.y, p.y+p.h-e.h].filter(sy => !hitsPlot(x, sy)).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y));
+      if (opts[0] !== undefined) y = opts[0];
+    }
+  }
+  // 3) Si el encaje completo solapa, se conserva el eje que sí encaja. Sin empuje: una colocación encima de otra se rechaza en canPlace.
   if (!hitsPlot(x, y)) return { x, y };
   if (x !== e.x && !hitsPlot(x, e.y)) return { x, y: e.y };
   if (y !== e.y && !hitsPlot(e.x, y)) return { x: e.x, y };
-  // Soltada encima de otra parcela: empujarla al hueco libre más cercano, borde con borde.
-  let best: {x:number;y:number}|null = null, bestD = Infinity;
-  for (const p of plots) for (const c of [{x:p.x-e.w,y:e.y},{x:p.x+p.w,y:e.y},{x:e.x,y:p.y-e.h},{x:e.x,y:p.y+p.h}]) {
-    if (hitsPlot(c.x, c.y)) continue;
-    const d = Math.hypot(c.x-e.x, c.y-e.y);
-    if (d < bestD) { bestD = d; best = c; }
-  }
-  return best ?? { x: e.x, y: e.y };
+  return { x: e.x, y: e.y };
 }
 export function movePlayer(s: GameState, dx: number, dy: number) {
   const b=walkBounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
