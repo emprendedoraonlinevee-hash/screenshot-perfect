@@ -90,12 +90,12 @@ export const CROP_FRAMES_2: readonly (readonly (readonly [number, number, number
   [[140, 590, 217, 697], [421, 554, 603, 731], [738, 542, 946, 731]],
   [[116, 841, 247, 943], [371, 806, 659, 979], [685, 791, 1000, 995]],
 ];
-// Y de la base visible del tallo/raíz para cada recorte de la segunda hoja.
+// Y de la base visual del tallo/raíz o fruto para cada recorte de la segunda hoja.
 export const CROP_BASE_Y_2 = [
   [173, 204, 229],
   [444, 477, 483],
   [697, 731, 731],
-  [943, 979, 995],
+  [943, 979, 964],
 ] as const;
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = {

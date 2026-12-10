@@ -261,6 +261,7 @@ describe("Plot planting visuals", () => {
         expect(dw).toBeCloseTo((x1 - x0) * CROP_SCALE_2, 5);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
         expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+        if (crop === "pumpkin" && stage === 2) expect(CROP_BASE_Y_2[row]![stage]).toBe(964);
       }
     }
     const widestFrame = Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
