@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COW_CYCLE_MS, COW_EAT_MS, cowEating, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -86,21 +86,21 @@ describe('imán de parcelas en los 4 lados', () => {
 describe('vaca: leche, ordeño y ciclo con alimento', () => {
   const cow = (s: ReturnType<typeof initialState>) => { const c = entity('cow1', 'COW', 'Vaca', 500, 500, 102, 165, 88, 24, true); s.entities.push(c); return c; };
   it('no come sola: sólo empieza un ciclo al darle alimento', () => {
-    const s = initialState(0); const c = cow(s); addItem(s, 'feed', 1); s.selected = 'feed';
+    const s = initialState(0); const c = cow(s); addItem(s, 'cow_food', 1); s.selected = 'cow_food';
     updateTime(s, s.clock + 3600000 + 1000);
     expect(c.fedUntil).toBeUndefined(); expect(c.milk ?? 0).toBe(0);
     expect(action(s, c)).toBe('Vaca alimentada: comerá durante 50:00.');
     expect(cowEating(c, s.clock)).toBe(true);
   });
   it('produce 1 leche al minuto 50 y deja de comer al terminar el ciclo', () => {
-    const s = initialState(0); const c = cow(s); addItem(s, 'feed', 1); s.selected = 'feed'; action(s, c);
+    const s = initialState(0); const c = cow(s); addItem(s, 'cow_food', 1); s.selected = 'cow_food'; action(s, c);
     const start = s.clock;
     updateTime(s, start + COW_EAT_MS - 1); expect(c.milk ?? 0).toBe(0);
     updateTime(s, start + COW_EAT_MS); expect(c.milk).toBe(1);
     updateTime(s, start + COW_CYCLE_MS); expect(c.fedUntil).toBeUndefined(); expect(c.milk).toBe(1);
   });
   it('no se puede alimentar con la ubre llena', () => {
-    const s = initialState(0); const c = cow(s); c.milk = 5; addItem(s, 'feed', 1); s.selected = 'feed';
+    const s = initialState(0); const c = cow(s); c.milk = 5; addItem(s, 'cow_food', 1); s.selected = 'cow_food';
     expect(action(s, c)).toBe('La vaca tiene la ubre llena: ordéñala primero.');
     expect(c.fedUntil).toBeUndefined();
   });
@@ -109,5 +109,42 @@ describe('vaca: leche, ordeño y ciclo con alimento', () => {
     s.selected = 'hand';
     expect(action(s, c)).toContain('Has ordeñado 3');
     expect(count(s, 'milk')).toBe(3); expect(c.milk).toBe(0);
+  });
+});
+
+describe('molino, maíz y comida de animales', () => {
+  it('cada receta del molino tarda 1 minuto y entrega su comida', () => {
+    const s = initialState(0);
+    addItem(s, 'corn', 1); addItem(s, 'wheat', 1);
+    expect(startMill(s, 'cow_food')).toBe(true);
+    expect(s.millAt).toBe(60000); expect(s.millRecipe).toBe('cow_food');
+    expect(count(s, 'corn')).toBe(0); expect(count(s, 'wheat')).toBe(0);
+    expect(startMill(s, 'chicken_food')).toBe(false);
+  });
+  it('comida de cerdo necesita maíz y zanahoria; comida de pollo sólo maíz', () => {
+    const s = initialState(0);
+    addItem(s, 'corn', 2); addItem(s, 'carrot', 1);
+    expect(startMill(s, 'pig_food')).toBe(true);
+    s.millAt = 0;
+    expect(startMill(s, 'chicken_food')).toBe(true);
+  });
+  it('el maíz se planta en una parcela y se cosecha al inventario', () => {
+    const s = initialState(0);
+    const plot = entity('plotZ', 'PLOT_EMPTY', 'Parcela', 420, 465, 56, 48, 0, 0, true);
+    addItem(s, 'corn_seed', 1); s.selected = 'corn_seed';
+    action(s, plot);
+    expect(plot.crop).toBe('corn');
+    plot.watered = true; plot.readyAt = 0; s.selected = 'scissors';
+    action(s, plot);
+    expect(count(s, 'corn')).toBe(1); expect(plot.crop).toBeUndefined();
+  });
+  it('la comida de cerdo alimenta al cerdo y la de vaca no sirve para él', () => {
+    const s = initialState(0);
+    const pig = entity('pig1', 'PIG', 'Cerdo', 500, 500, 80, 130, 56, 24, true);
+    addItem(s, 'cow_food', 1); s.selected = 'cow_food';
+    expect(action(s, pig)).not.toContain('alimentado');
+    addItem(s, 'pig_food', 1); s.selected = 'pig_food';
+    expect(action(s, pig)).toContain('Cerdo alimentado');
+    expect(pig.fedUntil).toBeDefined();
   });
 });
