@@ -142,6 +142,7 @@ export class Renderer {
       // El contador va justo encima del tocón (caja a 2 px de su borde superior).
       if(stumped)this.timer(c,e,formatTime(e.stumpUntil!-s.clock),drawX+size.width/2,drawY-12,C.cream);else if(e.hits)this.tag(c,`${e.hits}/3`,x+w/2,y-8,C.cream);
       c.restore();return;
+    }else if(e.asset==='STAIRS'){c.restore();return;
     }else if(e.asset==='COW'){
       // Vaca: 3 fotogramas que se alternan en secuencia cada 2,5 s (pastando). Cada vaca empieza en un punto distinto del ciclo.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS.COW;const frames=size.frames??3;
@@ -266,8 +267,9 @@ export class Renderer {
   draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
-    const inside=s.scene.endsWith('INTERIOR');this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);
-    if(inside){this.rect(c,b.x,b.y-70,b.w,78,'#9a947b');this.rect(c,b.x+8,b.y-63,b.w-16,63,'#e3d5b0');for(let i=0;i<12;i++)this.rect(c,b.x+i*65,b.y,2,b.h,'#b79c7235');this.rect(c,395,440,310,112,'#b6756370');this.rect(c,408,451,284,88,'#d6a08470');if(s.scene==='MARKET_INTERIOR')for(const x of [240,490,730]){this.rect(c,x,398,120,32,'#9f7b55');this.rect(c,x-5,388,130,14,'#c5a376');}}
+    const inside=s.scene.endsWith('INTERIOR');const roomArt=s.scene==='HOUSE_INTERIOR'?'INTERIOR_CASA_ESCALERA':s.scene==='HOUSE_UPPER_INTERIOR'?'INTERIOR_CASA_PISO2':null;const roomImage=roomArt?this.images.get(roomArt):undefined;this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);
+    if(roomArt&&roomImage?.complete&&roomImage.naturalWidth){const size:{width:number;height:number;topInset?:number}=ASSETS[roomArt];c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(roomImage,b.x+b.w/2-size.width/2,b.y-(size.topInset??0),size.width,size.height);}
+    else if(inside){this.rect(c,b.x,b.y-70,b.w,78,'#9a947b');this.rect(c,b.x+8,b.y-63,b.w-16,63,'#e3d5b0');for(let i=0;i<12;i++)this.rect(c,b.x+i*65,b.y,2,b.h,'#b79c7235');this.rect(c,395,440,310,112,'#b6756370');this.rect(c,408,451,284,88,'#d6a08470');if(s.scene==='MARKET_INTERIOR')for(const x of [240,490,730]){this.rect(c,x,398,120,32,'#9f7b55');this.rect(c,x-5,388,130,14,'#c5a376');}}
     else{for(let i=0;i<190;i++){const x=b.x+16+(i*137%(b.w-32)),y=b.y+17+(i*83%(b.h-34));this.rect(c,x,y,3,3,i%4===0?'#c0ca8270':'#71945955');if(i%19===0){this.rect(c,x,y-4,3,4,'#ece0a1');this.rect(c,x+3,y,3,3,'#c29c73');}}
       if(s.scene==='SPECK_EXTERIOR'){this.rect(c,475,380,40,85,'#c3ba8290');this.rect(c,490,552,187,35,'#c3ba8270');}else{this.rect(c,350,360,390,230,'#c9c5a0');this.rect(c,370,377,350,195,'#d6d0ad');}}
     if(s.scene==='SUNVILLE')this.drawPlaza(c,time);

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Check, ChevronDown, CircleHelp, Coins, Compass, Home, Leaf, MapPin, Maximize2, Minus, Plus, RotateCcw, Settings2, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { DEFAULT_ZOOM, GameEngine } from '../game/engine';
 import { Renderer, TOOL_COLUMNS } from '../game/renderer';
-import { action, addItem, buy, completeTutorial, consume, useFountain, count, DEFAULT_AVATAR, deliverOrder, formatTime, initialState, ITEMS, note, ORDER_CAP, orderReady, questProgress, QUESTS, sceneEntities, stacks, startStationJob, STATION_RECIPES, startMill, MILL_RECIPES, MILL_MS, startRecipe, talk, travel, type Avatar, type Dialogue, type Entity, type GameState, type Item, type Scene } from '../game/model';
+import { action, addItem, buy, completeTutorial, consume, useFountain, count, DEFAULT_AVATAR, deliverOrder, formatTime, initialState, ITEMS, note, ORDER_CAP, orderReady, questProgress, QUESTS, sceneEntities, stacks, startStationJob, STATION_RECIPES, useStairs, startMill, MILL_RECIPES, MILL_MS, startRecipe, talk, travel, type Avatar, type Dialogue, type Entity, type GameState, type Item, type Scene } from '../game/model';
 import { clearLocalSave, loadLocalSave, saveLocalSave } from '../lib/local-save';
 import { preloadAssets } from '../lib/asset-preloader';
 import { ASSETS } from '../config/assets';
 import LoadingScreen from './LoadingScreen';
-const SCENES:Record<Scene,string>={SPECK_EXTERIOR:'Mi Speck',HOUSE_INTERIOR:'Mi casa',SUNVILLE:'Sunville',MARKET_INTERIOR:'Mercado',PET_SHOP_INTERIOR:'Tienda de animales',BANK_INTERIOR:'Banco'};
+const SCENES:Record<Scene,string>={SPECK_EXTERIOR:'Mi Speck',HOUSE_INTERIOR:'Mi casa',HOUSE_UPPER_INTERIOR:'Segundo piso',SUNVILLE:'Sunville',MARKET_INTERIOR:'Mercado',PET_SHOP_INTERIOR:'Tienda de animales',BANK_INTERIOR:'Banco'};
 const NPC_PORTRAITS:Record<string,keyof typeof ASSETS>={Beto:'NPC_BETO',Rita:'NPC_RITA',Luis:'NPC_LUIS',Marta:'NPC_MARTA',Oto:'NPC_OTO',Clara:'NPC_ANIMALS',Banquero:'NPC_BANKER'};
 const npcPortrait=(name:string)=>{const asset=NPC_PORTRAITS[name];return asset?ASSETS[asset].url:null;};
 const interactionAnchorY=(entity:Entity)=>{
@@ -47,6 +47,7 @@ export default function SunvilleGame(){
   },[]);
   function interact(e:Entity){const s=state.current;sound();if(['beto','rita'].includes(e.id)){setDialog(talk(s,e.id));return;}
     const destination:Partial<Record<string,Scene>>={house:'HOUSE_INTERIOR',market:'MARKET_INTERIOR',pets:'PET_SHOP_INTERIOR',bank:'BANK_INTERIOR'};
+    if(e.asset==='STAIRS'){useStairs(s,e);commit();return;}
     if(e.id==='exit'){travel(s,s.scene==='HOUSE_INTERIOR'?'SPECK_EXTERIOR':'SUNVILLE');engine.current?.cancel();commit();return;}
     if(destination[e.id]){travel(s,destination[e.id]!);engine.current?.cancel();commit();return;}
     if(e.id==='fountain'){useFountain(s,Date.now());commit();return;}

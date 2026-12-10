@@ -14,6 +14,11 @@ export const ASSETS = {
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
   STONE_STOVE: { url: null, width: 100, height: 90 },
+  // Escaleras (zona invisible): el arte está en el fondo de la habitación.
+  STAIRS: { url: null, width: 90, height: 50 },
+  // Fondos de la casa: 380 px de alto de contenido (el área jugable). topInset = margen transparente superior a escala.
+  INTERIOR_CASA_ESCALERA: { url: '/assets/interior_casa_escalera.png', width: 985.9, height: 503.9, topInset: 59.6 },
+  INTERIOR_CASA_PISO2: { url: '/assets/interior_casa_piso2.png', width: 986.2, height: 503.8, topInset: 59.4 },
   // baseInset: distancia del suelo visible al borde inferior del fotograma. topInset: distancia del borde superior visible al borde superior del fotograma. footprintW: ancho de la caja de colisión.
   // Tiras de 3 estados (carrito lleno, vacío, sin carrito) de izquierda a derecha. width/height = un fotograma.
   MINE_T1: { url: '/assets/mineria/mina_metal.png', width: 130, height: 217.67, frames: 3, baseInset: 66.0, footprintW: 90, topInset: 45.07 },

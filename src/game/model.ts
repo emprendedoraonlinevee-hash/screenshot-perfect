@@ -1,5 +1,5 @@
 import { footprintWidth, type AssetKey } from '../config/assets';
-export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
+export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'HOUSE_UPPER_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
 export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'plank' | 'ingot';
 export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
   hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
@@ -47,7 +47,8 @@ export function initialState(now = Date.now()): GameState {
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
-  if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 510, 560, 80, 100, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 420, 395, 32, 48, 32, 24), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', 675, 330, 100, 90, 90, 30)];
+  if (s.scene === 'HOUSE_UPPER_INTERIOR') return [entity('stairs_down', 'STAIRS', 'Bajar', 800, 575, 120, 47, 0, 0)];
+  if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 230, 560, 80, 100, 0, 0), entity('stairs_up', 'STAIRS', 'Subir', 505, 520, 90, 50, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 735, 512, 32, 48, 32, 24), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', 675, 330, 100, 90, 90, 30)];
   if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 32, 24)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1640, 330, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
   if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 270, 345, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 520, 345, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 760, 345, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
@@ -100,7 +101,21 @@ export function movePlayer(s: GameState, dx: number, dy: number) {
   }
 }
 const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 } };
-export function travel(s: GameState, scene: Scene) { s.scene=scene; s.player={ ...(SPAWN[scene] ?? { x: 550, y: 590 }) }; s.selected=null; }
+/** Puntos de aparición al subir y bajar la escalera. */
+export const UPPER_SPAWN = { x: 770, y: 612 };
+export const LOWER_SPAWN = { x: 550, y: 600 };
+export function travel(s: GameState, scene: Scene, at?: { x: number; y: number }) { s.scene=scene; s.player={ ...(at ?? SPAWN[scene] ?? { x: 550, y: 590 }) }; s.selected=null; }
+/** Sube o baja por la escalera según la escena actual. */
+export function useStairs(s: GameState, e: Entity): boolean {
+  if (e.id === 'stairs_up' && s.scene === 'HOUSE_INTERIOR') { travel(s, 'HOUSE_UPPER_INTERIOR', UPPER_SPAWN); note(s, 'Subes al segundo piso.'); return true; }
+  if (e.id === 'stairs_down' && s.scene === 'HOUSE_UPPER_INTERIOR') { travel(s, 'HOUSE_INTERIOR', LOWER_SPAWN); note(s, 'Bajas a la planta baja.'); return true; }
+  return false;
+}
+/** Al caminar sobre una escalera (la caja de los pies entra en su zona) cambia de planta. */
+export function stairTrigger(s: GameState): boolean {
+  const feet = { x: s.player.x - 10, y: s.player.y - 9, w: 20, h: 12 };
+  return sceneEntities(s).some(e => e.asset === 'STAIRS' && overlaps(feet, e) && useStairs(s, e));
+}
 export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt ?? Infinity)<=s.clock; }
 /** Vaca: cada alimentación inicia un ciclo de 1 h: 50 min comiendo y 10 min de descanso de pie. */
 export const COW_CYCLE_MS = 3600000;

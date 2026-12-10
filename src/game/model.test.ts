@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -146,5 +146,45 @@ describe('molino, maíz y comida de animales', () => {
     addItem(s, 'pig_food', 1); s.selected = 'pig_food';
     expect(action(s, pig)).toContain('Cerdo alimentado');
     expect(pig.fedUntil).toBeDefined();
+  });
+});
+
+describe('casa: planta baja y segundo piso', () => {
+  it('subir por la escalera al segundo piso, apareciendo junto al hueco', () => {
+    const s = initialState(0); s.scene = 'HOUSE_INTERIOR'; s.player = { x: 550, y: 540 };
+    expect(stairTrigger(s)).toBe(true);
+    expect(s.scene).toBe('HOUSE_UPPER_INTERIOR');
+    expect(s.player).toEqual(UPPER_SPAWN);
+  });
+  it('bajar por el hueco a la planta baja, apareciendo en el centro', () => {
+    const s = initialState(0); s.scene = 'HOUSE_UPPER_INTERIOR'; s.player = { x: 805, y: 600 };
+    expect(stairTrigger(s)).toBe(true);
+    expect(s.scene).toBe('HOUSE_INTERIOR');
+    expect(s.player).toEqual(LOWER_SPAWN);
+  });
+  it('las posiciones de aparición no disparan la escalera al instante', () => {
+    const s = initialState(0); s.scene = 'HOUSE_INTERIOR'; s.player = { ...LOWER_SPAWN };
+    expect(stairTrigger(s)).toBe(false);
+    s.scene = 'HOUSE_UPPER_INTERIOR'; s.player = { ...UPPER_SPAWN };
+    expect(stairTrigger(s)).toBe(false);
+  });
+  it('la escalera sólo funciona en su planta', () => {
+    const s = initialState(0); s.scene = 'HOUSE_INTERIOR';
+    const down = { id: 'stairs_down', asset: 'STAIRS' } as Parameters<typeof useStairs>[1];
+    expect(useStairs(s, down)).toBe(false);
+  });
+  it('Rita queda a la derecha de la escalera y no se superpone con ella', () => {
+    const s = initialState(0); s.scene = 'HOUSE_INTERIOR';
+    const ents = sceneEntities(s);
+    const rita = ents.find(e => e.id === 'rita'); const stairs = ents.find(e => e.id === 'stairs_up'); const door = ents.find(e => e.id === 'exit');
+    if (!rita || !stairs || !door) throw new Error('missing entities');
+    expect(rita.x).toBeGreaterThan(stairs.x + stairs.w);
+    expect(overlaps(rita, stairs)).toBe(false);
+    expect(overlaps(door, stairs)).toBe(false);
+    const b = bounds('HOUSE_INTERIOR');
+    expect(rita.x + rita.w).toBeLessThanOrEqual(b.x + b.w);
+  });
+  it('el segundo piso usa el mismo área jugable de 740×380', () => {
+    expect(bounds('HOUSE_UPPER_INTERIOR')).toEqual({ x: 180, y: 280, w: 740, h: 380 });
   });
 });
