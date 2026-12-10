@@ -26,7 +26,7 @@ export interface Entity { id: string; asset: AssetKey; label: string; x: number;
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
 export interface Order extends OrderTemplate { id: number }
-export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; carpentryAt: number; furnaceUntil: number; furnaceAt: number; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
+export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; carpentryAt: number; furnaceUntil: number; furnaceAt: number; furnaceWood: number; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
 export const TREE_REGROW_MS = 300000;
 export const ORDER_CAP = 3;
 export const ORDER_RESTOCK_MS = 10000;
@@ -39,7 +39,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Luis', text: 'Dame 6 de metal T1, por favor.', items: [['metal', 6]], gold: 110, xp: 30 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, furnaceUntil: 0, furnaceAt: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, furnaceUntil: 0, furnaceAt: 0, furnaceWood: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
@@ -158,6 +158,7 @@ export function action(s: GameState, e: Entity): string {
     if(e.hits>=3){e.hits=0;e.stumpUntil=s.clock+TREE_REGROW_MS;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}
     return `Golpe ${e.hits}/3`;
   }
+  if(e.asset==='FURNACE'&&tool==='wood') return addFurnaceWood(s);
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
   if(e.asset.startsWith('MINE_')) return mineAction(s,e);
   if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='feed'&&consume(s,'feed')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Animales alimentados durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
@@ -179,10 +180,13 @@ export function startCarpentry(s: GameState): boolean {
 export const FURNACE_MS = 300000;
 /** Lingote de metal: 5 de metal en 3 minutos, sólo con el horno encendido. */
 export const INGOT_MS = 180000;
-export function lightFurnace(s: GameState): boolean {
-  if (s.furnaceUntil > s.clock || count(s, 'wood') < 2) return false;
-  consume(s, 'wood', 2); s.furnaceUntil = s.clock + FURNACE_MS;
-  return true;
+/** Arrastrar madera al horno (igual que la cocina): 2 maderas lo encienden 5 minutos. */
+export function addFurnaceWood(s: GameState): string {
+  if (s.furnaceUntil > s.clock) return 'El horno ya está encendido.';
+  if (!consume(s, 'wood')) return 'No tienes madera.';
+  s.furnaceWood++;
+  if (s.furnaceWood >= 2) { s.furnaceWood = 0; s.furnaceUntil = s.clock + FURNACE_MS; return '¡Horno encendido durante 5 minutos!'; }
+  return 'Madera en el horno: 1/2.';
 }
 export function startIngot(s: GameState): boolean {
   if (s.furnaceUntil <= s.clock || s.furnaceAt > 0 || count(s, 'metal') < 5) return false;

@@ -140,7 +140,7 @@ export class GameEngine {
     const hit=under.find(e=>toolApplies(item,e))??under[0];
     this.pending=null;
     if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
-      else if(hit.asset==='CARPENTRY'||hit.asset==='FURNACE'){const open=()=>this.interact(hit);if(this.near(hit))open();else{this.goTo(hit);this.pending={entity:hit,run:open};}}
+      else if(hit.asset==='CARPENTRY'||(hit.asset==='FURNACE'&&item!=='wood')){const open=()=>this.interact(hit);if(this.near(hit))open();else{this.goTo(hit);this.pending={entity:hit,run:open};}}
       else if(hit.movable||hit.id==='stove'){const act=()=>{note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);};if(this.near(hit))act();else{this.goTo(hit);this.pending={entity:hit,run:act};}}
       else if(this.near(hit))this.interact(hit);else this.goTo(hit);
       this.changed();return;}

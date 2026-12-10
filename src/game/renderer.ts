@@ -163,7 +163,7 @@ export class Renderer {
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);const ox=x+w/2-(size.anchorX??size.width/2);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;const k=size.width/fw;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
         c.drawImage(image,state*fw,0,fw,fh,ox,spriteTop,size.width,size.height);
-        if(lit){this.furnaceSmoke(c,ox,spriteTop,k,time);this.furnaceFire(c,ox,spriteTop,k,time);}
+        if(lit){const elapsed=s.clock-(s.furnaceUntil-300000),remaining=s.furnaceUntil-s.clock;this.furnaceSmoke(c,ox,spriteTop,k,time);this.furnaceLight(c,ox,spriteTop,k,time,Math.min(1,elapsed/600,remaining/600));}
         if(lit)this.timer(c,e,formatTime(s.furnaceUntil-s.clock),ox+317*k,spriteTop+51*k-14,C.cream);
         if(s.furnaceAt>s.clock)this.timer(c,e,`🪙 ${formatTime(s.furnaceAt-s.clock)}`,ox+317*k,spriteTop+51*k-40,C.cream);}
       c.restore();return;
@@ -181,11 +181,20 @@ export class Renderer {
     } else if(e.asset==='COW'||e.asset==='PIG'){r(4,12,w-8,h-22,e.asset==='COW'?'#ede7d0':'#d6a491');r(w-20,0,20,28,e.asset==='COW'?'#ded9c4':'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');if(e.asset==='COW')r(19,17,17,12,'#776f60');}
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
   }
-  /** Fuego dentro de la rejilla: brasas rojas y amarillas que suben por la cavidad (coordenadas del PNG: x 228–392, y 380–490). */
-  private furnaceFire(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number){
-    for(let i=0;i<14;i++){const life=(time/650+i*0.137)%1;const bx=228+((i*53)%160)+Math.sin(time/180+i)*3;const px=ox+bx*k;const py=top+(490-life*110)*k;const size=(1.6*(1-life)+0.8);
-      c.globalAlpha=0.9*(1-life*0.6);c.fillStyle=life<0.5?'#ff5a1f':'#ffd23a';c.fillRect(px,py,size,size);}
-    c.globalAlpha=1;
+  /** Luz de fuego dentro de la rejilla: halo rojo con núcleo amarillo que parpadea. `power` (0–1) sube al encender y baja al apagar. */
+  private furnaceLight(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number,power:number){
+    const cx=ox+310*k,cy=top+440*k;
+    const flick=0.8+0.12*Math.sin(time/85)+0.08*Math.sin(time/31+1.3);
+    const a=Math.max(0,Math.min(1,power*flick));if(a<=0)return;
+    const radius=34*k*(0.9+0.1*flick);
+    c.save();c.globalCompositeOperation='lighter';
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,radius);
+    g.addColorStop(0,`rgba(255,240,150,${0.95*a})`);
+    g.addColorStop(0.3,`rgba(255,185,60,${0.8*a})`);
+    g.addColorStop(0.65,`rgba(235,70,25,${0.45*a})`);
+    g.addColorStop(1,'rgba(160,25,10,0)');
+    c.fillStyle=g;c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.fill();
+    c.restore();
   }
   /** Humo: hilos finos y ondulados que suben desde la chimenea y se desvanecen. */
   private furnaceSmoke(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number){

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Check, ChevronDown, CircleHelp, Coins, Compass, Home, Leaf, MapPin, Maximize2, Minus, Plus, RotateCcw, Settings2, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { DEFAULT_ZOOM, GameEngine } from '../game/engine';
 import { Renderer, TOOL_COLUMNS } from '../game/renderer';
-import { action, addItem, buy, completeTutorial, consume, useFountain, count, DEFAULT_AVATAR, deliverOrder, formatTime, initialState, ITEMS, note, ORDER_CAP, orderReady, questProgress, QUESTS, sceneEntities, stacks, lightFurnace, startCarpentry, startIngot, startRecipe, talk, travel, type Avatar, type Dialogue, type Entity, type GameState, type Item, type Scene } from '../game/model';
+import { action, addItem, buy, completeTutorial, consume, useFountain, count, DEFAULT_AVATAR, deliverOrder, formatTime, initialState, ITEMS, note, ORDER_CAP, orderReady, questProgress, QUESTS, sceneEntities, stacks, startCarpentry, startIngot, startRecipe, talk, travel, type Avatar, type Dialogue, type Entity, type GameState, type Item, type Scene } from '../game/model';
 import { clearLocalSave, loadLocalSave, saveLocalSave } from '../lib/local-save';
 import { preloadAssets } from '../lib/asset-preloader';
 import { ASSETS } from '../config/assets';
@@ -50,7 +50,7 @@ export default function SunvilleGame(){
     if(e.id==='exit'){travel(s,s.scene==='HOUSE_INTERIOR'?'SPECK_EXTERIOR':'SUNVILLE');engine.current?.cancel();commit();return;}
     if(destination[e.id]){travel(s,destination[e.id]!);engine.current?.cancel();commit();return;}
     if(e.id==='fountain'){useFountain(s,Date.now());commit();return;}
-    if(e.asset==='FURNACE'){if(s.furnaceUntil>s.clock){setPanel('furnace');}else if(lightFurnace(s)){note(s,'Horno encendido durante 5 minutos.');commit();}else{note(s,'Necesitas 2 maderas para encender el horno.');commit();}return;}if(e.asset==='CARPENTRY'){setPanel('carpentry');return;}if(e.id==='windmill'){setPanel('mill');return;}if(e.id==='stove'){if(s.cookAt&&s.cookAt<=s.clock){addItem(s,'cake',1);s.cookAt=0;note(s,'¡Tu tarta está lista! Llévasela a Rita.');commit();}else setPanel('stove');return;}
+    if(e.asset==='FURNACE'){if(s.furnaceUntil>s.clock){setPanel('furnace');}else{note(s,'Arrastra 2 maderas sobre el horno para encenderlo.');commit();}return;}if(e.asset==='CARPENTRY'){setPanel('carpentry');return;}if(e.id==='windmill'){setPanel('mill');return;}if(e.id==='stove'){if(s.cookAt&&s.cookAt<=s.clock){addItem(s,'cake',1);s.cookAt=0;note(s,'¡Tu tarta está lista! Llévasela a Rita.');commit();}else setPanel('stove');return;}
     if(['luis','marta','oto','seller','banker'].includes(e.id)){setPanel(e.id);return;}note(s,engine.current?.performAction(e)??action(s,e));commit();
   }
   const interactionRef=useRef(interact);interactionRef.current=interact;
