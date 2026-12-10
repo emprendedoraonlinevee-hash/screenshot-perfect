@@ -152,8 +152,9 @@ export class Renderer {
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??4;
       const working=s.carpentryAt>s.clock;const state=working?1+(Math.floor(time/300)%(frames-1)):0;
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
-      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2)+(CARPENTRY_FRAME_SHIFT_PX[state]??0)*(size.width/fw),spriteTop,size.width,size.height);// Borde trasero dibujado en la posición del reposo: cubre las filas que se aclaran en otros estados.
-      const k=size.width/fw,ox=x+w/2-(size.anchorX??size.width/2),e0=CARPENTRY_BACK_EDGE;c.fillStyle='#050403';c.fillRect(ox+e0.x0*k,spriteTop+e0.y0*k,(e0.x1-e0.x0)*k,e0.rows*k);}
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+        // Por debajo del sprite: las herramientas que pasan por el borde siguen por encima.
+        const k=size.width/fw,ox=x+w/2-(size.anchorX??size.width/2),e0=CARPENTRY_BACK_EDGE;c.fillStyle='#050403';c.fillRect(ox+e0.x0*k,spriteTop+e0.y0*k,(e0.x1-e0.x0)*k,e0.rows*k);c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2)+(CARPENTRY_FRAME_SHIFT_PX[state]??0)*(size.width/fw),spriteTop,size.width,size.height);}
       c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
