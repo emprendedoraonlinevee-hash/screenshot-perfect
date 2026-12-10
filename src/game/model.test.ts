@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entity } from './model';
-import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, MINI_TREE_GROW_MS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -86,17 +86,45 @@ describe('recetas de estaciones con lingotes y tablas', () => {
 });
 
 describe('semillas de mini árboles', () => {
-  it.each(['sunflower_seed', 'olive_seed', 'cacao_seed', 'coffee_seed'] as const)(
-    '%s necesita una maceta y no se consume en una parcela normal',
-    seed => {
+  it.each([
+    ['sunflower_seed', 'sunflower'],
+    ['olive_seed', 'olive'],
+    ['cacao_seed', 'cacao'],
+    ['coffee_seed', 'coffee'],
+  ] as const)('%s crece en una maceta y devuelve su fruto correcto', (seed, tree) => {
       const s = initialState(0);
       const plot = entity('plot-mini-tree', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
       addItem(s, seed, 1); s.selected = seed;
       expect(action(s, plot)).toBe('Necesitas una maceta');
       expect(count(s, seed)).toBe(1);
       expect(plot.crop).toBeUndefined();
-    },
-  );
+      const pot = entity('pot-mini-tree', 'WOODEN_POT', 'Maceta de Madera', 300, 400, 64, 58.31, 50, 24, true);
+      expect(action(s, pot)).toMatch(/Semilla de mini árbol plantada/);
+      expect(pot.miniTree).toBe(tree);
+      expect(count(s, seed)).toBe(0);
+      expect(miniTreeStage(pot, s)).toBe(0);
+      addItem(s, seed, 1);
+      s.selected = seed;
+      expect(action(s, pot)).toBe('Esta maceta ya tiene un mini árbol.');
+      expect(count(s, seed)).toBe(1);
+      updateTime(s, MINI_TREE_GROW_MS / 2);
+      expect(miniTreeStage(pot, s)).toBe(1);
+      updateTime(s, MINI_TREE_GROW_MS);
+      expect(miniTreeStage(pot, s)).toBe(2);
+      expect(action(s, pot)).toMatch(/¡Has cosechado/);
+      expect(count(s, MINI_TREE_FRUITS[tree])).toBe(1);
+      expect(miniTreeStage(pot, s)).toBe(1);
+    });
+  it('registra la maceta como objeto colocable', () => {
+    expect(PLACEABLE.wooden_pot).toBe('WOODEN_POT');
+  });
+  it('alinea macetas entre sí sin alterar el imán de parcelas', () => {
+    const pot = entity('potA', 'WOODEN_POT', 'Maceta', 300, 400, 64, 58.31, 50, 24, true);
+    const nearPot = entity('potB', 'WOODEN_POT', 'Maceta', 365, 402, 64, 58.31, 50, 24, true);
+    expect(magneticPotSnap(nearPot, [pot])).toEqual({ x: 364, y: 400 });
+    expect(magneticPotSnap(nearPot, [entity('plot', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true)])).toEqual({ x: 365, y: 402 });
+    expect(magneticSnap(nearPot, [pot])).toEqual({ x: 365, y: 402 });
+  });
 });
 
 describe('imán de parcelas en los 4 lados', () => {

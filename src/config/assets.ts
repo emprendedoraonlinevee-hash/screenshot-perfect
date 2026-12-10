@@ -6,8 +6,8 @@ export const ASSETS = {
   // Árbol y tocón usan la misma escala (140 px lógicos / 1200 px del PNG) para que el tronco no salte al talar.
   TREE: { url: '/assets/arbol_t1.png', width: 104.53, height: 140 },
   TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
-  // Icono cuadrado de la maceta de madera para recetas y mochila.
-  WOODEN_POT: { url: '/assets/cultivos/maceta_arbol.png', width: 56, height: 56 },
+  // Recorte opaco de la maceta, escalado a 64×58 px lógicos; huella sólo en la base.
+  WOODEN_POT: { url: '/assets/cultivos/maceta_arbol.png', width: 64, height: 58.31, footprintW: 50 },
   // Borde izquierdo del tocón dentro de arbol_t1.png (px del PNG): el tocón es un recorte exacto en esa posición.
   // Así el tocón ocupa el mismo sitio que la base del árbol.
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
@@ -17,6 +17,7 @@ export const ASSETS = {
   CULTIVOS: { url: '/assets/cultivos/cultivos_sheet_1.png', width: 1024 / 3, height: 256 },
   CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
   CULTIVOS_3: { url: '/assets/cultivos/cultivos_sheet_3.png', width: 1024 / 3, height: 256 },
+  MINI_TREES: { url: '/assets/cultivos/arboles_mini_sheet.png', width: 1024 / 3, height: 256 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
@@ -114,6 +115,26 @@ export const CROP_BASE_Y_3 = [
   [751, 751, 757],
   [989, 992, 997],
 ] as const;
+// Recortes opacos de la hoja de mini árboles: filas de girasol, olivo, cacao y café.
+export const MINI_TREE_FRAMES: readonly (readonly (readonly [number, number, number, number])[])[] = [
+  [[151, 119, 208, 173], [447, 59, 577, 237], [780, 16, 928, 245]],
+  [[142, 383, 211, 467], [420, 311, 603, 483], [724, 268, 979, 480]],
+  [[137, 664, 218, 750], [408, 531, 610, 749], [723, 523, 982, 749]],
+  [[142, 921, 212, 989], [423, 823, 602, 990], [743, 787, 959, 989]],
+];
+export const MINI_TREE_BASE_Y = [
+  [173, 237, 245],
+  [467, 483, 480],
+  [750, 749, 749],
+  [989, 990, 989],
+] as const;
+export const MINI_TREE_ROW: Record<string, number> = {
+  sunflower: 0, olive: 1, cacao: 2, coffee: 3,
+};
+// Bounds measured in the full pot PNG; the tree root aligns to the center of the soil surface.
+export const WOODEN_POT_FRAME = [418, 141, 958, 633] as const;
+export const WOODEN_POT_SOIL_CENTER = { x: 689, y: 322 };
+export const WOODEN_POT_SOIL_WIDTH_PX = 448;
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = {
   strawberry: 0, carrot: 1, wheat: 2, corn: 3,
@@ -129,6 +150,7 @@ export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2' | 'CUL
 export const CROP_SCALE = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_2 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_3 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
+export const MINI_TREE_SCALE = (0.9 * WOODEN_POT_SOIL_WIDTH_PX * ASSETS.WOODEN_POT.width / (WOODEN_POT_FRAME[2] - WOODEN_POT_FRAME[0])) / Math.max(...MINI_TREE_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_PHASE_SCALE_3 = [1, 1, 0.9] as const;
 export const CROP_DRAW_OFFSET_Y = 12;
 export const CROP_STRAWBERRY_HARVEST_SCALE = 0.75;

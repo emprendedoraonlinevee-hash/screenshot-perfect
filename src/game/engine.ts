@@ -1,5 +1,5 @@
 import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
-import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, SEED_CROPS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, MINI_TREE_SEEDS, miniTreeStage, SEED_CROPS, type AvatarFrame, type Item, magneticPotSnap, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
@@ -43,7 +43,10 @@ function toolApplies(item: Item | null, e: Entity): boolean {
   if (item === 'axe' || item === 'iron_axe') return e.asset === 'TREE';
   if (item === 'pickaxe') return e.asset.startsWith('MINE_');
   if (item === 'wood') return e.id === 'stove';
-  if ((item !== null && SEED_CROPS[item]) || item === 'water' || item === 'scissors') return e.id.startsWith('plot');
+  if(item&&MINI_TREE_SEEDS[item])return e.asset==='WOODEN_POT'||e.id.startsWith('plot');
+  if(item&&SEED_CROPS[item])return e.id.startsWith('plot');
+  if(item==='water')return e.id.startsWith('plot');
+  if(item==='scissors')return e.id.startsWith('plot')||(e.asset==='WOODEN_POT'&&!!e.miniTree);
   if (item === 'chicken') return e.asset === 'CHICKEN_COOP';
   if (item === 'cow_food') return e.asset === 'COW';
   if (item === 'pig_food') return e.asset === 'PIG';
@@ -134,7 +137,7 @@ export class GameEngine {
     const cx=clamp(this.origin.x-this.camera.x/z,loX,hiX),cy=clamp(this.origin.y-this.camera.y/z,loY,hiY);
     this.camera.x=(this.origin.x-cx)*z;this.camera.y=(this.origin.y-cy)*z;
   }
-  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE'||e.asset==='COW'||e.asset==='STONE_STOVE').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
+  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE'||e.asset==='COW'||e.asset==='STONE_STOVE'||e.asset==='WOODEN_POT').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
   goTo(e:Entity){this.target={x:e.x+e.w/2,y:e.y+e.h+38};}
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}
@@ -143,9 +146,9 @@ export class GameEngine {
   private near(e:Entity){return Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=USE_RANGE;}
   performAction(e:Entity):string {
     const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
-    const before={hits:e.hits,watered:e.watered,crop:e.crop,miningLevel:s.miningLevel,cart:e.cart};
+    const before={hits:e.hits,watered:e.watered,crop:e.crop,miniTree:e.miniTree,miningLevel:s.miningLevel,cart:e.cart};
     const result=action(s,e);
-    const planted=!!(item&&SEED_CROPS[item])&&e.crop!==before.crop;
+    const planted=(!!(item&&SEED_CROPS[item])&&e.crop!==before.crop)||(!!(item&&MINI_TREE_SEEDS[item])&&e.miniTree!==before.miniTree);
     const validToolAction=
       (toolCol===1&&e.hits!==before.hits)||
       (toolCol===2&&(s.miningLevel!==before.miningLevel||e.cart!==before.cart))||
@@ -166,13 +169,14 @@ export class GameEngine {
     }
   }
   click(x:number,y:number){const s=this.state;if(!s.avatar)return;
-    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried){Object.assign(this.carried,{x:test.x,y:test.y});if(this.carried.id==='stove')s.stovePos={x:test.x,y:test.y};}else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
+    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,test.asset==='WOODEN_POT'?magneticPotSnap(test,s.entities):magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried){Object.assign(this.carried,{x:test.x,y:test.y});if(this.carried.id==='stove')s.stovePos={x:test.x,y:test.y};}else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
     const under=sceneEntities(s).filter(e=>{const b=clickBox(e);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;}).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
     const hit=under.find(e=>toolApplies(item,e))??under[0];
     this.pending=null;
-    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)&&!(hit.asset==='COW'&&(hit.milk??0)>0)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
+    if(hit){if(hit.asset==='WOODEN_POT'&&hit.miniTree&&miniTreeStage(hit,s)===2){const harvest=()=>note(s,this.performAction(hit));if(this.near(hit))harvest();else{this.goTo(hit);this.pending={entity:hit,run:harvest};}}
+      else if(item==='hand'&&hit.movable&&canEdit(s)&&!(hit.asset==='COW'&&(hit.milk??0)>0)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
       else if(hit.asset==='CARPENTRY'||(hit.asset==='FURNACE'&&item!=='wood')){const open=()=>this.interact(hit);if(this.near(hit))open();else{this.goTo(hit);this.pending={entity:hit,run:open};}}
       else if(hit.movable||hit.id==='stove'){const act=()=>{note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);};if(this.near(hit))act();else{this.goTo(hit);this.pending={entity:hit,run:act};}}
       else if(this.near(hit))this.interact(hit);else this.goTo(hit);
@@ -198,7 +202,7 @@ export class GameEngine {
       this.avatarFrames.set('player',playerFrame);
       for(const player of s.remotePlayers)this.avatarFrames.set(`remote:${player.id}`,this.updateAvatarAnimation(`remote:${player.id}`,player.x,player.y,now));
       this.particles=this.particles.filter(particle=>now-particle.startedAt<particle.duration);
-      if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,magneticSnap(this.ghost,s.entities));}
+      if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,this.ghost.asset==='WOODEN_POT'?magneticPotSnap(this.ghost,s.entities):magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
       const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.hoverId=this.hoverEntityId();this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles);}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);

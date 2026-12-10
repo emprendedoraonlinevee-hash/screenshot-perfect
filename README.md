@@ -76,3 +76,6 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - El horno encendido funde 4 de metal en 1 Tornillo de Metal en 2 minutos.
 - La mesa de carpintería fabrica 1 Maceta de Madera en 4 minutos con 4 tablas y 4 tornillos; su icono usa `public/assets/cultivos/maceta_arbol.png`.
 - Las semillas de girasol, olivo, cacao y café no se plantan en parcelas normales: `action` devuelve `Necesitas una maceta` sin consumir la semilla.
+- La maceta es colocable y movible en el Speck. Su imán alinea exclusivamente macetas entre sí mediante `magneticPotSnap`; no modifica `magneticSnap` ni las reglas blindadas de parcelas.
+- `public/assets/cultivos/arboles_mini_sheet.png` contiene las filas de girasol, olivo, cacao y café, cada una con las fases de brote, crecimiento y fruto. `MINI_TREE_FRAMES` recorta los sprites y `MINI_TREE_BASE_Y` ancla cada fase al centro de la superficie de tierra de la maceta.
+- Cada mini árbol tarda 5 minutos en dar fruto. Se puede plantar una sola semilla por maceta; al madurar, se cosecha con E o clic y el mismo árbol vuelve a producir tras otros 5 minutos.

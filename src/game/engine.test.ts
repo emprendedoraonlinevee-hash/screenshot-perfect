@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ZOOM, GameEngine, START_ZOOM, ZOOM_STORAGE_KEY } from './engine';
-import { initialState, sceneEntities } from './model';
+import { DEFAULT_AVATAR, addItem, count, entity, initialState, MINI_TREE_GROW_MS, miniTreeStage, sceneEntities } from './model';
 
 function createEngine(selected: ReturnType<typeof initialState>['selected'] = 'hand') {
   const canvas = document.createElement('canvas');
@@ -115,5 +115,53 @@ describe('GameEngine tool actions', () => {
     expect(engine.particles.every(particle =>
       particle.x === tree.x + tree.w / 2 && particle.y === tree.y + tree.h / 2,
     )).toBe(true);
+  });
+});
+
+describe('GameEngine mini-tree pots', () => {
+  it('places a wooden pot as a movable object', () => {
+    const { engine, state } = createEngine('wooden_pot');
+    state.avatar = DEFAULT_AVATAR;
+    addItem(state, 'wooden_pot', 1);
+
+    engine.click(500, 500);
+    expect(engine.ghost?.asset).toBe('WOODEN_POT');
+    engine.click(500, 500);
+
+    const pot = state.entities.find(item => item.asset === 'WOODEN_POT');
+    expect(pot).toMatchObject({ movable: true, asset: 'WOODEN_POT' });
+    expect(count(state, 'wooden_pot')).toBe(0);
+  });
+
+  it('plants a mini tree on click and lets E-targeting find its pot', () => {
+    const { engine, state } = createEngine('sunflower_seed');
+    state.avatar = DEFAULT_AVATAR;
+    addItem(state, 'sunflower_seed', 1);
+    const pot = entity('pot-test', 'WOODEN_POT', 'Maceta', 800, 550, 64, 58.31, 50, 24, true);
+    state.entities.push(pot);
+    state.player = { x: 832, y: 608.31 };
+
+    engine.click(832, 575);
+
+    expect(pot.miniTree).toBe('sunflower');
+    expect(count(state, 'sunflower_seed')).toBe(0);
+    expect(engine.findNear()).toBe(pot);
+  });
+
+  it('harvests a ripe tree on click instead of picking up the pot', () => {
+    const { engine, state } = createEngine();
+    state.avatar = DEFAULT_AVATAR;
+    const pot = entity('pot-ripe', 'WOODEN_POT', 'Maceta', 800, 550, 64, 58.31, 50, 24, true);
+    pot.miniTree = 'olive';
+    pot.miniTreeReadyAt = 0;
+    state.entities.push(pot);
+    state.player = { x: 832, y: 608.31 };
+
+    engine.click(832, 575);
+
+    expect(count(state, 'olive')).toBe(1);
+    expect(miniTreeStage(pot, state)).toBe(1);
+    expect(pot.miniTreeReadyAt).toBe(state.clock + MINI_TREE_GROW_MS);
+    expect(engine.ghost).toBeNull();
   });
 });

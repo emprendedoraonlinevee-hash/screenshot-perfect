@@ -1,5 +1,5 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
-import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
+import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
@@ -121,7 +121,23 @@ export class Renderer {
       c.restore();return;
     }
     const image=this.images.get(e.asset);c.save();if(ghost)c.globalAlpha=.65;
-    if(e.asset==='HOUSE'){
+      if(e.asset==='WOODEN_POT'){
+        const [x0,y0,x1,y1]=WOODEN_POT_FRAME;
+        if(image?.complete&&image.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,x0,y0,x1-x0,y1-y0,x,y,w,h);}
+        if(e.miniTree){
+          const row=MINI_TREE_ROW[e.miniTree];
+          if(row!==undefined){
+            const stage=miniTreeStage(e,s);const frame=MINI_TREE_FRAMES[row]?.[stage];const treeImage=this.images.get('MINI_TREES');const baseY=MINI_TREE_BASE_Y[row]?.[stage];
+            if(treeImage?.complete&&treeImage.naturalWidth&&frame&&baseY!==undefined){
+              const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*MINI_TREE_SCALE,dh=(sy1-sy)*MINI_TREE_SCALE;
+              const rootX=x+(WOODEN_POT_SOIL_CENTER.x-x0)*w/(x1-x0),rootY=y+(WOODEN_POT_SOIL_CENTER.y-y0)*h/(y1-y0);
+              c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*MINI_TREE_SCALE,dw,dh);
+              this.timer(c,e,stage===2?'¡Frutos!':formatTime((e.miniTreeReadyAt??s.clock)-s.clock),rootX,rootY-(baseY-sy)*MINI_TREE_SCALE-12,C.cream);
+            }
+          }
+        }
+        c.restore();return;
+      }else if(e.asset==='HOUSE'){
       // Casa: sólo el sprite, anclado en la base del footprint.
       const size:{width:number;height:number;baseInset?:number;anchorX?:number}=ASSETS.HOUSE;
       if(image?.complete&&image.naturalWidth){
