@@ -48,7 +48,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 5. **Rechazo.** `canPlace` rechaza solo el solape exacto entre parcelas. No rechaza por sólidos ni por posición dentro de la isla.
 6. **Coordenadas.** El imán trabaja con coordenadas absolutas del mundo (`engine.world()`). Nunca usa coordenadas de pantalla ni de cámara.
 7. **Dibujo y Y-sorting.** Las parcelas se ordenan por su base (`y + h`), de la más alta a la más baja (`plotsInDrawOrder`). Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba. Ni el cultivo ni el riego cambian la caja.
-8. **Regla de centrado de cultivos:** El punto de anclaje visual del cultivo debe ser el centro geométrico de la tierra de la parcela. En el renderer, la fórmula exacta y definitiva que aplica este centrado (incluyendo el ajuste fino) es `ay - dh + 5`. No modificar estos 5 píxeles de offset sin una revisión visual previa, ya que compensan el margen visual del PNG.
+8. **Regla de centrado de cultivos:** La base visual del tallo o raíz de cada fase debe quedar en el centro geométrico de la tierra (`ay`). `CROP_BASE_Y` en `src/config/assets.ts` define el anclaje vertical por cultivo y fase, y `drawCrop` lo escala desde la hoja al centro común. En la fresa madura se ancla la base del tallo, no el extremo de las bayas colgantes. No cambiar estos anclajes sin una revisión visual previa.
 9. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
 
 ### Cómo añadir un tipo nuevo (T1–T4 u otro)

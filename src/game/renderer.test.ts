@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_FRAMES, CROP_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_FRAMES, CROP_ROW, CROP_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -193,29 +193,36 @@ describe("Plot planting visuals", () => {
     expect(calls.mock.invocationCallOrder[cropIndex] ?? 0).toBeGreaterThan(calls.mock.invocationCallOrder[0] ?? 0);
   });
 
-  it("lowers the crop base 7px below plot center without shifting it horizontally", () => {
+  it("aligns each crop's stem or root with the plot center at every growth stage", () => {
     const renderer = new Renderer();
     const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
     renderer.images.set("CULTIVOS", sheet);
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
-    plot.crop = "corn";
-    plot.watered = true;
-    plot.readyAt = state.clock;
-    const context = createContext();
-
-    renderer.drawEntity(context, plot, state, 0);
-
-    const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
-    if (!call) throw new Error("Crop was not drawn");
-    const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];
-    // Corn harvest frame in the sheet: row 3, column 2.
-    expect([sx, sy, sw, sh]).toEqual([757, 728, 153, 266]);
     const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
-    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-    // The crop base is lowered 7 logical pixels from the plot's center point.
-    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(art.y + art.h / 2 + 7, 5);
+    const crops = ["strawberry", "carrot", "wheat", "corn"] as const;
+    for (const crop of crops) {
+      const row = CROP_ROW[crop];
+      if (row === undefined) throw new Error(`Missing crop row for ${crop}`);
+      for (const stage of [0, 1, 2] as const) {
+        plot.crop = crop;
+        plot.watered = stage > 0;
+        plot.readyAt = stage === 2 ? state.clock : state.clock + 30000;
+        const context = createContext();
+
+        renderer.drawEntity(context, plot, state, 0);
+
+        const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
+        if (!call) throw new Error(`Crop ${crop} stage ${stage} was not drawn`);
+        const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
+        const [x0, y0, x1, y1] = CROP_FRAMES[row]![stage]!;
+        expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * CROP_SCALE).toBeCloseTo(art.y + art.h / 2, 5);
+      }
+    }
+
     // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;

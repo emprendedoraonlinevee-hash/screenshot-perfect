@@ -75,6 +75,13 @@ export const CROP_FRAMES: readonly (readonly (readonly [number, number, number, 
   [[142, 558, 205, 697], [457, 522, 561, 711], [785, 511, 877, 715]], // 2 trigo
   [[151, 822, 193, 939], [431, 779, 592, 968], [757, 728, 910, 994]], // 3 maíz
 ];
+// Punto de unión visual del tallo/raíz con la tierra, en Y de la hoja; la fresa madura ancla el tallo, no las bayas colgantes.
+export const CROP_BASE_Y = [
+  [185, 207, 200],
+  [439, 457, 475],
+  [697, 711, 715],
+  [939, 968, 994],
+] as const;
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = { strawberry: 0, carrot: 1, wheat: 2, corn: 3 };
 // Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho (fresa cosechada) ocupa 75 % del ancho de la parcela. Las plantas altas pueden sobresalir hacia arriba.
