@@ -4,6 +4,27 @@ import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
 export const DEFAULT_ZOOM = 2.65;
+/** Zoom inicial de la partida: 62 % respecto a DEFAULT_ZOOM (100 %). */
+export const START_ZOOM = DEFAULT_ZOOM * 0.62;
+const ZOOM_MIN = 1.2, ZOOM_MAX = 4.2;
+/** Clave aparte de la partida: el zoom es preferencia del jugador y sobrevive a F5. */
+export const ZOOM_STORAGE_KEY = 'sunville_zoom_v1';
+function loadSavedZoom(): number | null {
+  try {
+    const raw = window.localStorage.getItem(ZOOM_STORAGE_KEY);
+    const value = raw === null ? NaN : Number(raw);
+    return Number.isFinite(value) ? Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)) : null;
+  } catch {
+    return null;
+  }
+}
+function saveZoom(zoom: number): void {
+  try {
+    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(zoom));
+  } catch {
+    // Sin almacenamiento disponible: el zoom sigue funcionando en memoria.
+  }
+}
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Distancia máxima, desde la base del objeto, para usarlo sin estar encima de él. */
 const USE_RANGE = 50;
@@ -30,9 +51,9 @@ function toolApplies(item: Item | null, e: Entity): boolean {
   return false;
 }
 export class GameEngine {
-  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:DEFAULT_ZOOM}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; private cameraFollowOffset={x:0,y:0}; dragStart:{pointerId:number;x:number;y:number;cameraX:number;cameraY:number}|null=null; panning=false; private suppressClick=false; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
+  renderer=new Renderer(); keys=new Set<string>(); target:{x:number;y:number}|null=null; ghost:Entity|null=null; ghostItem: keyof typeof PLACEABLE | null=null; carried:Entity|null=null; mouse={x:550,y:450}; playerAction:PlayerAction|null=null; particles:ActionParticle[]=[]; private cameraState={x:0,y:0,zoom:loadSavedZoom()??START_ZOOM}; origin={x:VIEW_CENTER.x,y:VIEW_CENTER.y}; followScene:string|null=null; private cameraScene:string|null=null; private cameraFollowOffset={x:0,y:0}; dragStart:{pointerId:number;x:number;y:number;cameraX:number;cameraY:number}|null=null; panning=false; private suppressClick=false; baseScale=1; width=1100; height=850; frame=0; last=0; uiTime=0; fps=60; frames=0; fpsAt=0; debug=false; stopped=false; pan:{x:number;y:number}|null=null; pointers=new Map<number,{x:number;y:number}>(); pinch=0; avatarFrames=new Map<string,AvatarFrame>(); private avatarAnimation=new Map<string,{x:number;y:number;frameRow:AvatarFrame['frameRow'];frameCol:AvatarFrame['frameCol'];frameAt:number;moving:boolean}>();
   get camera(){return this.cameraState;}
-  set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:DEFAULT_ZOOM};}
+  set camera(next:{x:number;y:number;zoom:number}){this.cameraState={...next,zoom:Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,next.zoom))};}
   constructor(public canvas:HTMLCanvasElement,public state:GameState,public changed:()=>void,public interact:(e:Entity)=>void){}
   private updateAvatarAnimation(id:string,x:number,y:number,now:number):AvatarFrame {
     const previous=this.avatarAnimation.get(id);
@@ -57,7 +78,7 @@ export class GameEngine {
   resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);this.width=r.width;this.height=r.height;this.canvas.width=r.width*dpr;this.canvas.height=r.height*dpr;this.baseScale=Math.min(r.width/1100,r.height/850);}
   world(clientX:number,clientY:number){const r=this.canvas.getBoundingClientRect();const z=this.baseScale*this.camera.zoom;return{x:(clientX-r.left-this.width/2-this.camera.x)/z+this.origin.x,y:(clientY-r.top-this.height/2-this.camera.y)/z+this.origin.y};}
   screen(x:number,y:number){const z=this.baseScale*this.camera.zoom;return{x:(x-this.origin.x)*z+this.width/2+this.camera.x,y:(y-this.origin.y)*z+this.height/2+this.camera.y};}
-  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(1.2,Math.min(4.2,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;}
+  zoom(next:number,px=this.width/2,py=this.height/2){next=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,next));const k=next/this.camera.zoom;this.camera.x=px-this.width/2-(px-this.width/2-this.camera.x)*k;this.camera.y=py-this.height/2-(py-this.height/2-this.camera.y)*k;this.camera.zoom=next;saveZoom(next);}
   beginPointerDrag(clientX:number,clientY:number,pointerId:number){
     this.suppressClick=false;
     if((this.state.selected!==null&&this.state.selected!=='hand')||this.carried)return;

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_ZOOM, GameEngine } from './engine';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_ZOOM, GameEngine, START_ZOOM, ZOOM_STORAGE_KEY } from './engine';
 import { initialState, sceneEntities } from './model';
 
 function createEngine(selected: ReturnType<typeof initialState>['selected'] = 'hand') {
@@ -37,13 +37,31 @@ function emptyScreenPoint(engine: GameEngine, state: ReturnType<typeof initialSt
 }
 
 describe('GameEngine camera controls', () => {
-  it('starts at the default zoom and clamps manual zoom to the requested range', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('starts at 62% and clamps manual zoom to the requested range', () => {
     const { engine } = createEngine();
-    expect(engine.camera.zoom).toBe(DEFAULT_ZOOM);
+    expect(engine.camera.zoom).toBe(START_ZOOM);
+    expect(Math.round((engine.camera.zoom / DEFAULT_ZOOM) * 100)).toBe(62);
     engine.zoom(0);
     expect(engine.camera.zoom).toBe(1.2);
     engine.zoom(10);
     expect(engine.camera.zoom).toBe(4.2);
+  });
+
+  it('restores the zoom chosen by the player after a reload', () => {
+    const { engine } = createEngine();
+    engine.zoom(3.2);
+    expect(window.localStorage.getItem(ZOOM_STORAGE_KEY)).toBe('3.2');
+    const reloaded = createEngine().engine;
+    expect(reloaded.camera.zoom).toBe(3.2);
+  });
+
+  it('keeps the zoom when recentering the map', () => {
+    const { engine } = createEngine();
+    engine.zoom(2);
+    engine.camera = { x: 0, y: 0, zoom: engine.camera.zoom };
+    expect(engine.camera.zoom).toBe(2);
   });
 
   it('keeps the selected zoom when entering the house and traveling to Sunville', () => {
