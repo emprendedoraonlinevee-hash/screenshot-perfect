@@ -68,6 +68,8 @@ export const TREE_STUMP_OFFSET_PX = 249;
 export const PLOT_FRAME_PX = { x: 39, y: 39, w: 816, h: 816 };
 // Centro medido de la tierra visible dentro del PNG de la parcela (región de tierra: x 134–768, y 134–769). Ancla los cultivos.
 export const PLOT_SOIL_CENTER_PX = { x: 451, y: 451.5 };
+/** Escala visual del PNG de la parcela respecto a su caja lógica (solo dibujo; el hitbox no cambia). */
+export const PLOT_DRAW_SCALE = 0.85;
 // Recorte del contenido de cada cultivo en la hoja (x0, y0, x1, y1). Filas: tipo de cultivo; columnas: fase (0 brote, 1 crecido, 2 cosecha). Medido por píxeles de la hoja.
 export const CROP_FRAMES: readonly (readonly (readonly [number, number, number, number])[])[] = [
   [[150, 119, 208, 185], [439, 78, 577, 207], [738, 50, 937, 238]],   // 0 fresa

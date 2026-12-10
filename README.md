@@ -31,7 +31,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 - `src/game/model.ts`: `magneticSnap` (imán), `canPlace` (rechazo por solape entre parcelas) y `normalizeState` (migración a 56×56).
 - `src/config/assets.ts`: `PLOT_EMPTY` (56×56) y `PLOT_FRAME_PX` (recorte del marco del PNG).
-- `src/game/renderer.ts`: dibuja el PNG recortado dentro de la caja de la parcela (rama `e.id.startsWith('plot')`).
+- `src/game/renderer.ts`: dibuja el PNG recortado dentro de la caja de la parcela (rama `e.id.startsWith('plot')`). El PNG se dibuja al `PLOT_DRAW_SCALE` (85 %) de la caja y centrado en ella (`plotArtRect`); el imán, el solape y el hitbox siguen usando la caja lógica completa de 56×56, y el anclaje del cultivo usa esa misma caja visual.
 - `src/game/engine.ts`: fantasma al mover, conversión de coordenadas con `world()` y colocación en `click()`.
 - `src/game/model.test.ts`: bloques `imán de parcelas en los 4 lados` y `sistema de parcelas blindado`.
 

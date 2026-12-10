@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_FRAMES, CROP_SCALE, PLOT_FRAME_PX, PLOT_SOIL_CENTER_PX } from "../config/assets";
+import { ASSETS, CROP_FRAMES, CROP_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX, PLOT_SOIL_CENTER_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
-import { plotsInDrawOrder, Renderer } from "./renderer";
+import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
 function createContext() {
   const context = {
@@ -185,7 +185,8 @@ describe("Plot planting visuals", () => {
 
     renderer.drawEntity(context, plot, state, 0);
 
-    expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, plot.x, plot.y, plot.w, plot.h);
+    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
+    expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, art.x, art.y, art.w, art.h);
     const calls = (context.drawImage as unknown as { mock: { calls: unknown[][]; invocationCallOrder: number[] } });
     const cropIndex = calls.mock.calls.findIndex((args) => args[0] === sheet);
     expect(cropIndex).toBeGreaterThan(-1);
@@ -211,9 +212,10 @@ describe("Plot planting visuals", () => {
     const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];
     // Corn harvest frame in the sheet: row 3, column 2.
     expect([sx, sy, sw, sh]).toEqual([757, 728, 153, 266]);
-    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + ((PLOT_SOIL_CENTER_PX.x - PLOT_FRAME_PX.x) * plot.w) / PLOT_FRAME_PX.w, 5);
+    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
+    expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + ((PLOT_SOIL_CENTER_PX.x - PLOT_FRAME_PX.x) * art.w) / PLOT_FRAME_PX.w, 5);
     // The base (bottom edge) of the crop sits on the plot's center point; the plant grows upward.
-    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(plot.y + ((PLOT_SOIL_CENTER_PX.y - PLOT_FRAME_PX.y) * plot.h) / PLOT_FRAME_PX.h, 5);
+    expect((dy ?? 0) + (dh ?? 0)).toBeCloseTo(art.y + ((PLOT_SOIL_CENTER_PX.y - PLOT_FRAME_PX.y) * art.h) / PLOT_FRAME_PX.h, 5);
     // The widest crop (strawberry harvest) must fill 70–80 % of the plot width.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
@@ -231,5 +233,15 @@ describe("Plot draw order", () => {
     expect(bases).toEqual([...bases].sort((a, b) => a - b));
     expect(ordered.every((entity) => entity.id.startsWith("plot"))).toBe(true);
     expect(ordered.length).toBe(plots.length);
+  });
+});
+
+describe("plot art size", () => {
+  it("draws the plot art smaller than its logical box, centered on it", () => {
+    const a = plotArtRect(100, 200, 56, 56);
+    expect(a.w).toBeCloseTo(56 * PLOT_DRAW_SCALE, 5);
+    expect(a.h).toBeCloseTo(56 * PLOT_DRAW_SCALE, 5);
+    expect(a.x + a.w / 2).toBeCloseTo(100 + 28, 5);
+    expect(a.y + a.h / 2).toBeCloseTo(200 + 28, 5);
   });
 });
