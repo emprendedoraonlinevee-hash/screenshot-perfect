@@ -32,7 +32,8 @@ export const ASSETS = {
   CHICKEN: { url: null, width: 24, height: 28 },
   COW: { url: null, width: 70, height: 50 },
   PIG: { url: null, width: 54, height: 40 },
-  FORGE: { url: null, width: 88, height: 68 },
+  // Horno de fundición: 2 estados (puerta cerrada encendida / abierta apagada). Cuerpo de 88 px lógicos; base, ancla y cima medidas en el PNG.
+  FURNACE: { url: '/assets/horno_sheet.png', width: 130.86, height: 129.42, frames: 2, baseInset: 8.24, anchorX: 65.44, topInset: 10.51, footprintW: 80 },
   // Banco de carpintería: tira de 4 estados (reposo y 3 movimientos). Mismo cuerpo de 88 px lógicos que antes.
   CARPENTRY: { url: '/assets/carpinteria_sheet.png', width: 100.91, height: 100.13, frames: 4, baseInset: 10.56, anchorX: 52.51, topInset: 10.17, footprintW: 80 },
   DOOR: { url: null, width: 100, height: 120 },

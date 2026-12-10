@@ -156,6 +156,17 @@ export class Renderer {
         // Por debajo del sprite: las herramientas que pasan por el borde siguen por encima.
         const k=size.width/fw,ox=x+w/2-(size.anchorX??size.width/2),e0=CARPENTRY_BACK_EDGE;c.fillStyle='#050403';c.fillRect(ox+e0.x0*k,spriteTop+e0.y0*k,(e0.x1-e0.x0)*k,e0.rows*k);c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2)+(CARPENTRY_FRAME_SHIFT_PX[state]??0)*(size.width/fw),spriteTop,size.width,size.height);}
       c.restore();return;
+    }else if(e.asset==='FURNACE'){
+      // Horno de 2 estados: puerta cerrada mientras arde (fotograma 1) o abierta apagado (fotograma 2). Anclado en la base, tamaño fijo.
+      const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??2;
+      const lit=s.furnaceUntil>s.clock;const state=lit?0:1;
+      const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);const ox=x+w/2-(size.anchorX??size.width/2);
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;const k=size.width/fw;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+        c.drawImage(image,state*fw,0,fw,fh,ox,spriteTop,size.width,size.height);
+        if(lit){this.furnaceSmoke(c,ox,spriteTop,k,time);this.furnaceFire(c,ox,spriteTop,k,time);}
+        if(lit)this.timer(c,e,formatTime(s.furnaceUntil-s.clock),ox+317*k,spriteTop+51*k-14,C.cream);
+        if(s.furnaceAt>s.clock)this.timer(c,e,`🪙 ${formatTime(s.furnaceAt-s.clock)}`,ox+317*k,spriteTop+51*k-40,C.cream);}
+      c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){r(0,0,w,h,'#6e4e35');r(3,3,w-6,h-6,e.watered?'#684e39':'#947047');for(let i=0;i<4;i++)r(6,12+i*8,w-12,2,e.watered?'#7b6044':'#aa8656');
@@ -167,9 +178,22 @@ export class Renderer {
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'){r(0,15,w,h-15,'#b4a37c');r(0,3,w,18,'#7d8b6b');r(8,24,w-16,h-24,'#d7c89e');r(w/2-18,h-54,36,54,'#7b7355');r(w/2-12,h-47,24,47,'#9a8962');r(w/2+6,h-30,4,5,'#ead19a');if(e.id!=='exit'){r(8,35,w-16,24,'#eee2b9');this.text(c,e.id==='pets'?'ANIMALES':e.id==='market'?'MERCADO':'BANCO',x+w/2,y+51,C.dark,10);}
-    } else if(e.asset==='FORGE'){r(8,35,w-16,33,'#846343');r(0,22,w,18,'#b69567');r(12,50,9,18,'#675943');r(w-21,50,9,18,'#675943');r(25,8,39,15,e.asset==='FORGE'?'#6b7470':'#d9b57b');
     } else if(e.asset==='COW'||e.asset==='PIG'){r(4,12,w-8,h-22,e.asset==='COW'?'#ede7d0':'#d6a491');r(w-20,0,20,28,e.asset==='COW'?'#ded9c4':'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');if(e.asset==='COW')r(19,17,17,12,'#776f60');}
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
+  }
+  /** Fuego dentro de la rejilla: brasas rojas y amarillas que suben por la cavidad (coordenadas del PNG: x 228–392, y 380–490). */
+  private furnaceFire(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number){
+    for(let i=0;i<14;i++){const life=(time/650+i*0.137)%1;const bx=228+((i*53)%160)+Math.sin(time/180+i)*3;const px=ox+bx*k;const py=top+(490-life*110)*k;const size=(1.6*(1-life)+0.8);
+      c.globalAlpha=0.9*(1-life*0.6);c.fillStyle=life<0.5?'#ff5a1f':'#ffd23a';c.fillRect(px,py,size,size);}
+    c.globalAlpha=1;
+  }
+  /** Humo: hilos finos y ondulados que suben desde la chimenea y se desvanecen. */
+  private furnaceSmoke(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number){
+    const cx=ox+317*k,cy=top+54*k,life=2.8;c.lineCap='round';c.strokeStyle='#8e8e94';c.lineWidth=0.5;
+    for(let i=0;i<3;i++){const t0=(time/1000+i*0.9)%life;c.globalAlpha=0.55*(1-t0/life);c.beginPath();
+      for(let j=0;j<=10;j++){const a=t0-j*0.12;if(a<0)break;const x=cx+Math.sin(a*2.4+i*2)*(1.2+a*2.2);const y=cy-a*16;if(j)c.lineTo(x,y);else c.moveTo(x,y);}
+      c.stroke();}
+    c.globalAlpha=1;
   }
   /** Entidad bajo el cursor; los relojes sólo se dibujan para ella. */
   hoverId:string|null=null;
