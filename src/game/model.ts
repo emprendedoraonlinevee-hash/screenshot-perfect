@@ -85,6 +85,8 @@ export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 18
 // Suelo de madera de la planta baja: dónde se pueden colocar objetos. La pared del fondo queda fuera (y<525).
 export const HOUSE_FLOOR = { x: 115, y: 525, w: 870, h: 135 };
 export function placementBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : bounds(scene); }
+// Caminar en la planta baja: sólo el suelo de madera (los pies no pueden subir a la pared del fondo).
+export function walkBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : bounds(scene); }
 export function canPlace(s: GameState, e: Entity): boolean {
   const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = placementBounds(s.scene);
   // En el suelo de la casa se mide la base (línea donde toca el piso), no la altura del sprite.
@@ -124,7 +126,7 @@ export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   return best ?? { x: e.x, y: e.y };
 }
 export function movePlayer(s: GameState, dx: number, dy: number) {
-  const b=bounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
+  const b=walkBounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
     if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !sceneEntities(s).some(e=>e.solid&&overlaps(p,footprint(e)))) s.player=next;
   }
 }
