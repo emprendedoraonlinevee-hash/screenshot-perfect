@@ -1,10 +1,11 @@
 import { footprintWidth, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'HOUSE_UPPER_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
-export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'plank' | 'ingot';
-export type Crop = 'strawberry' | 'wheat' | 'corn' | 'carrot' | 'lettuce' | 'tomato' | 'blueberry' | 'pumpkin';
+export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'potato' | 'potato_seed' | 'grape' | 'grape_seed' | 'sugar_cane' | 'sugar_cane_seed' | 'pepper' | 'pepper_seed' | 'plank' | 'ingot';
+export type Crop = 'strawberry' | 'wheat' | 'corn' | 'carrot' | 'lettuce' | 'tomato' | 'blueberry' | 'pumpkin' | 'potato' | 'grape' | 'sugar_cane' | 'pepper';
 export const SEED_CROPS: Partial<Record<Item, Crop>> = {
   strawberry_seed: 'strawberry', wheat_seed: 'wheat', corn_seed: 'corn', carrot_seed: 'carrot',
   lettuce_seed: 'lettuce', tomato_seed: 'tomato', blueberry_seed: 'blueberry', pumpkin_seed: 'pumpkin',
+  potato_seed: 'potato', grape_seed: 'grape', sugar_cane_seed: 'sugar_cane', pepper_seed: 'pepper',
 };
 export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
   hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
@@ -13,6 +14,10 @@ export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; p
   tomato: { name: 'Tomate', icon: '🍅' }, tomato_seed: { name: 'Semillas de tomate', icon: '🌱', price: 9 },
   blueberry: { name: 'Arándanos', icon: '🫐' }, blueberry_seed: { name: 'Semillas de arándanos', icon: '🌱', price: 12 },
   pumpkin: { name: 'Calabaza', icon: '🎃' }, pumpkin_seed: { name: 'Semillas de calabaza', icon: '🌱', price: 10 },
+  potato: { name: 'Papas', icon: '🥔' }, potato_seed: { name: 'Semillas de papa', icon: '🌱', price: 8 },
+  grape: { name: 'Uvas', icon: '🍇' }, grape_seed: { name: 'Semillas de uva', icon: '🌱', price: 12 },
+  sugar_cane: { name: 'Caña de azúcar', icon: '🎋' }, sugar_cane_seed: { name: 'Semillas de caña de azúcar', icon: '🌱', price: 10 },
+  pepper: { name: 'Pimientos', icon: '🌶️' }, pepper_seed: { name: 'Semillas de pimiento', icon: '🌱', price: 11 },
 };
 export type AvatarGender = 'boy' | 'girl';
 export type OutfitStyle = 'overalls' | 'dress';

@@ -297,6 +297,10 @@ describe('Tienda de Marta: semillas y cosechas separadas',()=>{
     ['tomato_seed', 'tomato'],
     ['blueberry_seed', 'blueberry'],
     ['pumpkin_seed', 'pumpkin'],
+    ['potato_seed', 'potato'],
+    ['grape_seed', 'grape'],
+    ['sugar_cane_seed', 'sugar_cane'],
+    ['pepper_seed', 'pepper'],
   ] as const)('buys and plants %s as %s, then harvests the crop', (seed, crop) => {
     const s=initialState(0); s.gold=100;
     expect(buy(s,seed,1)).toBe(true);

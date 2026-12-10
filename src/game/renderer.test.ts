@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_STRAWBERRY_HARVEST_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -268,6 +268,43 @@ describe("Plot planting visuals", () => {
     const share = (widestFrame * CROP_SCALE_2) / ASSETS.PLOT_EMPTY.width;
     expect(share).toBeCloseTo(1.1, 5);
     expect(share * ASSETS.PLOT_EMPTY.width).toBeGreaterThan(plot.w * PLOT_DRAW_SCALE);
+  });
+
+  it("anchors all 12 third-sheet crop phases at the plot center", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
+    renderer.images.set("CULTIVOS_3", sheet);
+    const state = initialState(0);
+    const plot = state.entities.find((entity) => entity.id === "plot0");
+    if (!plot) throw new Error("Missing plot0 in initial state");
+    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
+
+    for (const crop of ["potato", "grape", "sugar_cane", "pepper"] as const) {
+      const row = CROP_ROW[crop];
+      if (row === undefined) throw new Error(`Missing crop row for ${crop}`);
+      for (const stage of [0, 1, 2] as const) {
+        plot.crop = crop;
+        plot.watered = stage > 0;
+        plot.readyAt = stage === 2 ? state.clock : state.clock + 30000;
+        const context = createContext();
+
+        renderer.drawEntity(context, plot, state, 0);
+
+        const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
+        if (!call) throw new Error(`Crop ${crop} stage ${stage} was not drawn`);
+        const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
+        const [x0, y0, x1, y1] = CROP_FRAMES_3[row]![stage]!;
+        const typeScale = crop === "sugar_cane" ? CROP_SUGAR_CANE_SCALE : 1;
+        const scale = CROP_SCALE_3 * typeScale;
+        expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
+        expect(dw).toBeCloseTo((x1 - x0) * scale, 5);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y_3[row]![stage]! - y0) * scale).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+      }
+    }
+
+    const widestFrame = Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
+    expect((widestFrame * CROP_SCALE_3) / ASSETS.PLOT_EMPTY.width).toBeCloseTo(1.1, 5);
   });
 });
 
