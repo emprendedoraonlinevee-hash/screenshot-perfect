@@ -283,7 +283,7 @@ export class Renderer {
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     // Anclaje: la base del cultivo queda en el centro geométrico del PNG de la parcela (caja visual, centrada en la lógica).
     const art=plotArtRect(x,y,w,h);const ax=art.x+art.w/2,ay=art.y+art.h/2;
-    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay-dh+7,dw,dh);
+    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay-dh+5,dw,dh);
   }
   /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
   private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){
