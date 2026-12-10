@@ -1,4 +1,4 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -285,8 +285,9 @@ export class Renderer {
     const baseYs=sheet==='CULTIVOS'?CROP_BASE_Y:sheet==='CULTIVOS_2'?CROP_BASE_Y_2:CROP_BASE_Y_3;
     const sheetScale=sheet==='CULTIVOS'?CROP_SCALE:sheet==='CULTIVOS_2'?CROP_SCALE_2:CROP_SCALE_3;
     const phaseScale=e.crop==='strawberry'&&stage===2?CROP_STRAWBERRY_HARVEST_SCALE:1;
+    const sheetPhaseScale=sheet==='CULTIVOS_3'?CROP_PHASE_SCALE_3[stage]:1;
     const typeScale=e.crop==='sugar_cane'?CROP_SUGAR_CANE_SCALE:1;
-    const scale=sheetScale*phaseScale*typeScale;
+    const scale=sheetScale*phaseScale*sheetPhaseScale*typeScale;
     const frame=frames[row]?.[stage];const baseY=baseYs[row]?.[stage];if(!frame||baseY===undefined)return;
     const [x0,y0,x1,y1]=frame;const dw=(x1-x0)*scale,dh=(y1-y0)*scale;
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';

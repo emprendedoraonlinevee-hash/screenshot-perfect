@@ -295,7 +295,7 @@ describe("Plot planting visuals", () => {
         const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
         const [x0, y0, x1, y1] = CROP_FRAMES_3[row]![stage]!;
         const typeScale = crop === "sugar_cane" ? CROP_SUGAR_CANE_SCALE : 1;
-        const scale = CROP_SCALE_3 * typeScale;
+        const scale = CROP_SCALE_3 * (stage === 2 ? 0.9 : 1) * typeScale;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect(dw).toBeCloseTo((x1 - x0) * scale, 5);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);

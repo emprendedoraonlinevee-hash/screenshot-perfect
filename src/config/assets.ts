@@ -127,6 +127,7 @@ export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2' | 'CUL
 export const CROP_SCALE = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_2 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_3 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_PHASE_SCALE_3 = [1, 1, 0.9] as const;
 export const CROP_DRAW_OFFSET_Y = 12;
 export const CROP_STRAWBERRY_HARVEST_SCALE = 0.75;
 export const CROP_SUGAR_CANE_SCALE = 0.85;
