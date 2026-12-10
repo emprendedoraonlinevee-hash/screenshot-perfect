@@ -1,9 +1,9 @@
 import { footprintWidth, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
-export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'chicken' | 'cow' | 'pig' | 'feed' | 'plank' | 'ingot';
+export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'feed' | 'plank' | 'ingot';
 export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
   hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
-  water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, iron_axe: { name: 'Hacha de hierro', icon: '🪓', tool: true }, gold_ingot: { name: 'Lingote de oro', icon: '🥇' }, steel: { name: 'Acero', icon: '⚙️' }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, coal_kit: { name: 'Kit minero T2', icon: '⛏️', price: 250 }, gold_kit: { name: 'Kit minero T3', icon: '⛏️', price: 500 }, void_kit: { name: 'Kit minero T4', icon: '⛏️', price: 1000 }, coal: { name: 'Carbón T2', icon: '🪨', price: 14 }, gold_ore: { name: 'Mineral de oro T3', icon: '🥇', price: 35 }, voidtonium: { name: 'Voidtonium T4', icon: '🔮', price: 80 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, plank: { name: 'Tabla de madera', icon: '🪵' }, ingot: { name: 'Lingote de metal', icon: '🪙' }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, furnace: { name: 'Horno de fundición', icon: '🔥', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
+  water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, iron_axe: { name: 'Hacha de hierro', icon: '🪓', tool: true }, gold_ingot: { name: 'Lingote de oro', icon: '🥇' }, steel: { name: 'Acero', icon: '⚙️' }, milk: { name: 'Leche', icon: '🥛' }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, coal_kit: { name: 'Kit minero T2', icon: '⛏️', price: 250 }, gold_kit: { name: 'Kit minero T3', icon: '⛏️', price: 500 }, void_kit: { name: 'Kit minero T4', icon: '⛏️', price: 1000 }, coal: { name: 'Carbón T2', icon: '🪨', price: 14 }, gold_ore: { name: 'Mineral de oro T3', icon: '🥇', price: 35 }, voidtonium: { name: 'Voidtonium T4', icon: '🔮', price: 80 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, plank: { name: 'Tabla de madera', icon: '🪵' }, ingot: { name: 'Lingote de metal', icon: '🪙' }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, furnace: { name: 'Horno de fundición', icon: '🔥', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
 };
 export type AvatarGender = 'boy' | 'girl';
 export type OutfitStyle = 'overalls' | 'dress';
@@ -21,7 +21,7 @@ export const DEFAULT_AVATAR: Avatar = {
   gender: 'boy', skinColor: 'default', outfitStyle: 'overalls', outfitColor: '#d88b3b',
   hairStyle: 'short', hairColor: '#55382b',
 };
-export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number }
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: 'strawberry' | 'wheat'; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
 /** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
@@ -102,10 +102,24 @@ export function movePlayer(s: GameState, dx: number, dy: number) {
 const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 } };
 export function travel(s: GameState, scene: Scene) { s.scene=scene; s.player={ ...(SPAWN[scene] ?? { x: 550, y: 590 }) }; s.selected=null; }
 export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt ?? Infinity)<=s.clock; }
+/** Vaca: cada alimentación inicia un ciclo de 1 h: 50 min comiendo y 10 min de descanso de pie. */
+export const COW_CYCLE_MS = 3600000;
+export const COW_REST_MS = 600000;
+export const COW_EAT_MS = COW_CYCLE_MS - COW_REST_MS;
+export const COW_MILK_MAX = 5;
+/** La vaca está comiendo en este instante (cabeza abajo). */
+export function cowEating(e: Entity, now: number): boolean {
+  return e.asset === 'COW' && (e.fedUntil ?? 0) > now && now < (e.fedUntil ?? 0) - COW_REST_MS;
+}
 /** Avanza el reloj, regenera tocones, coloca gallinas/huevos y abre pedidos nuevos. */
 export function updateTime(s: GameState, now: number) {
   s.clock=now;
   for(const e of s.entities) if(e.stumpUntil!==undefined && now>=e.stumpUntil) { delete e.stumpUntil; e.hits=0; }
+  // Vaca: al terminar los 50 min de comida produce 1 leche (máximo 5); después del ciclo queda de pie hasta que se le vuelva a dar de comer.
+  for(const e of s.entities) if(e.asset==='COW' && (e.fedUntil??0)>0) {
+    if(!e.milkDone && now>=(e.fedUntil??0)-COW_REST_MS) { e.milkDone=true; if((e.milk??0)<COW_MILK_MAX) e.milk=(e.milk??0)+1; }
+    if(now>=(e.fedUntil??0)) { delete e.fedUntil; delete e.milkDone; }
+  }
   if(s.furnaceAt>0&&now>=s.furnaceAt){s.furnaceAt=0;addItem(s,s.furnaceJob,1);note(s,`¡${ITEMS[s.furnaceJob].name} lista! Ya está en tu mochila.`);}
   if(s.carpentryAt>0&&now>=s.carpentryAt){s.carpentryAt=0;addItem(s,s.carpentryJob,1);note(s,`¡${ITEMS[s.carpentryJob].name} lista! Ya está en tu mochila.`);}
   for(const e of s.entities) if(e.asset.startsWith('MINE_')) updateCart(e,now);
@@ -174,7 +188,18 @@ export function action(s: GameState, e: Entity): string {
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
   if(e.asset.startsWith('MINE_')) return mineAction(s,e);
   if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='feed'&&consume(s,'feed')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Animales alimentados durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
-  if((e.asset==='COW'||e.asset==='PIG')&&tool==='feed'&&consume(s,'feed')) {e.fedUntil=s.clock+3600000;return 'Animal alimentado durante 60:00.';}
+  if(e.asset==='COW') {
+    if(tool==='feed') {
+      if(cowEating(e,s.clock)) return 'La vaca ya está comiendo.';
+      if((e.milk??0)>=COW_MILK_MAX) return 'La vaca tiene la ubre llena: ordéñala primero.';
+      if(!consume(s,'feed')) return 'No tienes alimento para la vaca.';
+      e.fedUntil=s.clock+COW_CYCLE_MS; e.milkDone=false;
+      return 'Vaca alimentada: comerá durante 50:00.';
+    }
+    if((e.milk??0)>0) { const n=e.milk??0; addItem(s,'milk',n); e.milk=0; return `Has ordeñado ${n} ${n>1?'litros':'litro'} de leche.`; }
+    return cowEating(e,s.clock)?'La vaca está comiendo.':'La vaca aún no tiene leche. Dale alimento para que coma.';
+  }
+  if(e.asset==='PIG'&&tool==='feed'&&consume(s,'feed')) {e.fedUntil=s.clock+3600000;return 'Animal alimentado durante 60:00.';}
   return 'Usa la mano para mover este objeto o equipa la herramienta adecuada.';
 }
 export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): boolean {

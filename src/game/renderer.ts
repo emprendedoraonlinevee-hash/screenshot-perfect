@@ -1,5 +1,5 @@
 import { ASSETS, CARPENTRY_BACK_EDGE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
-import { bounds, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
+import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
@@ -145,9 +145,11 @@ export class Renderer {
     }else if(e.asset==='COW'){
       // Vaca: 3 fotogramas que se alternan en secuencia cada 2,5 s (pastando). Cada vaca empieza en un punto distinto del ciclo.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS.COW;const frames=size.frames??3;
-      const state=Math.floor((time+((e.x*37+e.y*11)%(frames*2500)))/2500)%frames;
+      const eating=cowEating(e,s.clock);const state=eating?1+(Math.floor(time/700)%2):0;
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
+      if(eating){const start=(e.fedUntil??0)-COW_CYCLE_MS;const p=Math.max(0,Math.min(1,(s.clock-start)/COW_EAT_MS));const bx=x+w/2-20,by=spriteTop+30;c.fillStyle='#1d2a33';c.fillRect(bx-1,by-1,42,7);c.fillStyle='#4aa3df';c.fillRect(bx,by,40*p,5);}
+      if((e.milk??0)>0)this.tag(c,`🥛 ${e.milk}`,x+w/2,spriteTop+14,C.cream);
     }else if(e.asset==='PIG'){
       // Cerdo: de pie, echado y de patas arriba durmiendo. Cambia de estado con pausas (de pie más tiempo) y cada cerdo arranca en un punto distinto del ciclo.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS.PIG;const frames=size.frames??3;

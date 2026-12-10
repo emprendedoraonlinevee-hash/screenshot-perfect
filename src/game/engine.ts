@@ -109,7 +109,7 @@ export class GameEngine {
     const cx=clamp(this.origin.x-this.camera.x/z,loX,hiX),cy=clamp(this.origin.y-this.camera.y/z,loY,hiY);
     this.camera.x=(this.origin.x-cx)*z;this.camera.y=(this.origin.y-cy)*z;
   }
-  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
+  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE'||e.asset==='COW').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
   goTo(e:Entity){this.target={x:e.x+e.w/2,y:e.y+e.h+38};}
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}
@@ -147,7 +147,7 @@ export class GameEngine {
     const under=sceneEntities(s).filter(e=>{const b=clickBox(e);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;}).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
     const hit=under.find(e=>toolApplies(item,e))??under[0];
     this.pending=null;
-    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
+    if(hit){if(item==='hand'&&hit.movable&&canEdit(s)&&!(hit.asset==='COW'&&(hit.milk??0)>0)){this.carried=hit;this.ghost={...hit};note(s,'Mueve el objeto y haz clic para colocarlo. Esc para cancelar.');}
       else if(hit.asset==='CARPENTRY'||(hit.asset==='FURNACE'&&item!=='wood')){const open=()=>this.interact(hit);if(this.near(hit))open();else{this.goTo(hit);this.pending={entity:hit,run:open};}}
       else if(hit.movable||hit.id==='stove'){const act=()=>{note(s,this.performAction(hit));if(hit.id==='stove'&&item!=='wood')this.interact(hit);};if(this.near(hit))act();else{this.goTo(hit);this.pending={entity:hit,run:act};}}
       else if(this.near(hit))this.interact(hit);else this.goTo(hit);

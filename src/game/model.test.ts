@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { COW_CYCLE_MS, COW_EAT_MS, cowEating, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
@@ -80,5 +80,34 @@ describe('imán de parcelas en los 4 lados', () => {
     const snapped = magneticSnap(plot('plotG', 302, 349), [a, b]);
     const overlapsA = snapped.x < a.x+a.w && snapped.x+56 > a.x && snapped.y < a.y+a.h && snapped.y+48 > a.y;
     expect(overlapsA).toBe(false);
+  });
+});
+
+describe('vaca: leche, ordeño y ciclo con alimento', () => {
+  const cow = (s: ReturnType<typeof initialState>) => { const c = entity('cow1', 'COW', 'Vaca', 500, 500, 102, 165, 88, 24, true); s.entities.push(c); return c; };
+  it('no come sola: sólo empieza un ciclo al darle alimento', () => {
+    const s = initialState(0); const c = cow(s); addItem(s, 'feed', 1); s.selected = 'feed';
+    updateTime(s, s.clock + 3600000 + 1000);
+    expect(c.fedUntil).toBeUndefined(); expect(c.milk ?? 0).toBe(0);
+    expect(action(s, c)).toBe('Vaca alimentada: comerá durante 50:00.');
+    expect(cowEating(c, s.clock)).toBe(true);
+  });
+  it('produce 1 leche al minuto 50 y deja de comer al terminar el ciclo', () => {
+    const s = initialState(0); const c = cow(s); addItem(s, 'feed', 1); s.selected = 'feed'; action(s, c);
+    const start = s.clock;
+    updateTime(s, start + COW_EAT_MS - 1); expect(c.milk ?? 0).toBe(0);
+    updateTime(s, start + COW_EAT_MS); expect(c.milk).toBe(1);
+    updateTime(s, start + COW_CYCLE_MS); expect(c.fedUntil).toBeUndefined(); expect(c.milk).toBe(1);
+  });
+  it('no se puede alimentar con la ubre llena', () => {
+    const s = initialState(0); const c = cow(s); c.milk = 5; addItem(s, 'feed', 1); s.selected = 'feed';
+    expect(action(s, c)).toBe('La vaca tiene la ubre llena: ordéñala primero.');
+    expect(c.fedUntil).toBeUndefined();
+  });
+  it('el ordeño retira toda la leche al inventario', () => {
+    const s = initialState(0); const c = cow(s); c.milk = 3;
+    s.selected = 'hand';
+    expect(action(s, c)).toContain('Has ordeñado 3');
+    expect(count(s, 'milk')).toBe(3); expect(c.milk).toBe(0);
   });
 });
