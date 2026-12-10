@@ -30,12 +30,12 @@ describe("Renderer sprite smoothing", () => {
 
     renderer.drawEntity(context, house, state, 0);
 
-    expect(context.drawImage).toHaveBeenCalledWith(image, 398, 191.6, 184, 216);
+    expect(context.drawImage).toHaveBeenCalledWith(image, expect.closeTo(337.1, 3), expect.closeTo(191.69, 2), 298.6, 199.1);
     expect(context.imageSmoothingEnabled).toBe(true);
     expect(context.imageSmoothingQuality).toBe("high");
   });
 
-  it("uses the procedural house while its sprite is still loading", () => {
+  it("draws only the house sprite and nothing while it is still loading", () => {
     const renderer = new Renderer();
     renderer.images.set("HOUSE", { complete: false, naturalWidth: 0 } as HTMLImageElement);
     const state = initialState(0);
@@ -46,7 +46,7 @@ describe("Renderer sprite smoothing", () => {
     renderer.drawEntity(context, house, state, 0);
 
     expect(context.drawImage).not.toHaveBeenCalled();
-    expect(context.fillRect).toHaveBeenCalled();
+    expect(context.fillRect).not.toHaveBeenCalled();
   });
 
   it("uses the image objects prepared by the asset preloader", () => {

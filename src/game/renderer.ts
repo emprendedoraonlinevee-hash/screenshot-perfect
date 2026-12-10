@@ -2,7 +2,6 @@ import { ASSETS, CARPENTRY_BACK_EDGE, CARPENTRY_FRAME_SHIFT_PX, TREE_STUMP_BOTTO
 import { bounds, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
-const HOUSE_VISIBLE_BASE_RATIO=1080/1200; // Excludes the PNG's 120 transparent rows below the visible base.
 const LAYER_ASSETS = {
   body: { boy: 'CHAR_BODY_BOY', girl: 'CHAR_BODY_GIRL' },
   outfit: { overalls: 'CHAR_OUTFIT_OVERALLS', dress: 'CHAR_OUTFIT_DRESS' },
@@ -113,14 +112,14 @@ export class Renderer {
     }
     const image=this.images.get(e.asset);c.save();if(ghost)c.globalAlpha=.65;
     if(e.asset==='HOUSE'){
+      // Casa: sólo el sprite, anclado en la base del footprint.
+      const size:{width:number;height:number;baseInset?:number;anchorX?:number}=ASSETS.HOUSE;
       if(image?.complete&&image.naturalWidth){
-        const houseBase=footprint(e);
-        const baseY=houseBase.y+houseBase.h;
-        const drawX=x+w/2-ASSETS.HOUSE.width/2;
-        const drawY=baseY-ASSETS.HOUSE.height*HOUSE_VISIBLE_BASE_RATIO;
+        const houseBase=footprint(e);const baseY=houseBase.y+houseBase.h;
         c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-        c.drawImage(image,drawX,drawY,ASSETS.HOUSE.width,ASSETS.HOUSE.height);c.restore();return;
+        c.drawImage(image,x+w/2-(size.anchorX??size.width/2),baseY-size.height+(size.baseInset??0),size.width,size.height);
       }
+      c.restore();return;
     }else if(e.asset.startsWith('MINE_')){
       // Tira de 3 fotogramas: se recorta el fotograma del estado y se ancla en la base (y+h).
       const cart=e.cart??'idle';const size:{width:number;height:number;frames?:number;baseInset?:number;topInset?:number}=ASSETS[e.asset];const frames=size.frames??3;const spriteTop=y+h-size.height+(size.baseInset??0);
@@ -172,7 +171,6 @@ export class Renderer {
     if(e.id.startsWith('plot')){r(0,0,w,h,'#6e4e35');r(3,3,w-6,h-6,e.watered?'#684e39':'#947047');for(let i=0;i<4;i++)r(6,12+i*8,w-12,2,e.watered?'#7b6044':'#aa8656');
       if(e.crop){const mature=ready(e,s);for(const px of [14,35])for(const py of [18,35]){r(px,py,9,4,'#527745');r(px+4,py-6,4,12,'#5f8e46');if(mature&&e.crop==='strawberry'){r(px+1,py-3,9,9,'#df6753');r(px+3,py-1,2,2,'#ffe0a0');}if(mature&&e.crop==='wheat'){r(px+3,py-17,4,18,'#d9ae52');r(px,py-16,10,4,'#f0ca6e');r(px,py-9,10,4,'#f0ca6e');}}
       if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.timer(c,e,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
-    } else if(e.asset==='HOUSE'){r(6,66,w-12,h-66,'#bd9160');r(13,75,w-26,h-80,'#d9b47a');for(let i=0;i<5;i++)r(13,79+i*14,w-26,2,'#b68a58');r(0,57,w,15,'#714b38');r(10,43,w-20,17,'#a9674a');r(25,29,w-50,17,'#b77a50');r(40,15,w-80,17,'#cb8957');r(57,4,w-114,15,'#db9b61');r(129,20,17,30,'#87634f');r(124,16,27,9,'#664c42');r(68,105,36,51,'#6c5542');r(73,110,26,46,'#896b4a');r(91,130,4,4,'#f3d183');for(const px of [27,120]){r(px,90,24,26,'#6c6654');r(px+3,93,18,20,'#a9d4cf');r(px+10,93,3,20,'#e9dbb3');r(px+3,103,18,3,'#e9dbb3');}r(56,h-2,61,8,'#c2b691');
     } else if(e.asset==='STONE_STOVE'){r(0,28,w,h-28,'#777e77');r(5,35,w-10,h-40,'#a0a49a');r(12,50,31,33,'#444d43');r(53,50,31,33,'#444d43');r(0,23,w,12,'#4f5c50');r(17,10,30,18,'#454d47');r(22,4,20,8,'#646c5d');r(62,17,24,8,'#313c32');if(s.fireUntil>s.clock){for(const px of [18,59]){r(px,65,18,12,'#d9863f');r(px+5,55+(Math.floor(time/150)%3)*3,8,20,'#f4c76c');}this.timer(c,e,formatTime(s.fireUntil-s.clock),x+w/2,y-18,'#f4c968');}if(s.cookAt){if(s.cookAt>s.clock)this.timer(c,e,formatTime(s.cookAt-s.clock),x+w/2,y-43,C.cream);else this.tag(c,'¡Lista!',x+w/2,y-43,C.cream);}
 
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');

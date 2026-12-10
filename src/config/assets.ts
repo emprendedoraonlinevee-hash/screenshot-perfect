@@ -1,7 +1,8 @@
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
-  HOUSE: { url: '/assets/house.png', width: 184, height: 216 },
+  // Casa: 1248×832 px del PNG a escala 0.2393 → 298.6×199.1 px lógicos. Su cuerpo visible mide ~169 px de ancho, como la casa anterior. baseInset: franja transparente bajo la base; anchorX: centro del cuerpo.
+  HOUSE: { url: '/assets/casa_nueva_v2.png', width: 298.6, height: 199.1, baseInset: 4.79, anchorX: 152.9 },
   // Árbol y tocón usan la misma escala (140 px lógicos / 1200 px del PNG) para que el tronco no salte al talar.
   TREE: { url: '/assets/arbol_t1.png', width: 104.53, height: 140 },
   TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
