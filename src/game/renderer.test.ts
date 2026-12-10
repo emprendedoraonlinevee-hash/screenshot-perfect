@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_STRAWBERRY_HARVEST_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -217,17 +217,20 @@ describe("Plot planting visuals", () => {
         if (!call) throw new Error(`Crop ${crop} stage ${stage} was not drawn`);
         const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
         const [x0, y0, x1, y1] = CROP_FRAMES[row]![stage]!;
+        const phaseScale = crop === "strawberry" && stage === 2 ? CROP_STRAWBERRY_HARVEST_SCALE : 1;
+        const scale = CROP_SCALE * phaseScale;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
+        expect(dw).toBeCloseTo((x1 - x0) * scale, 5);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * CROP_SCALE).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * scale).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
     }
 
-    // The widest crop (strawberry harvest) must overhang the plot art.
+    // Mature strawberry is reduced to 75% of its regular crop scale.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
-    const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
-    expect(share).toBeCloseTo(1.1, 5);
-    expect(share * ASSETS.PLOT_EMPTY.width).toBeGreaterThan(plot.w * PLOT_DRAW_SCALE);
+    const share = ((fx1 - fx0) * CROP_SCALE * CROP_STRAWBERRY_HARVEST_SCALE) / ASSETS.PLOT_EMPTY.width;
+    expect(share).toBeCloseTo(1.1 * CROP_STRAWBERRY_HARVEST_SCALE, 5);
+    expect(share * ASSETS.PLOT_EMPTY.width).toBeLessThan(plot.w * PLOT_DRAW_SCALE);
   });
 
   it("anchors all 12 new crop phases at the plot center", () => {
@@ -255,6 +258,7 @@ describe("Plot planting visuals", () => {
         const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
         const [x0, y0, x1, y1] = CROP_FRAMES_2[row]![stage]!;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
+        expect(dw).toBeCloseTo((x1 - x0) * CROP_SCALE_2, 5);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
         expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
