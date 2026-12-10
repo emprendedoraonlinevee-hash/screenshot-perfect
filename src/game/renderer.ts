@@ -184,7 +184,7 @@ export class Renderer {
         if(lit)this.timer(c,e,formatTime(s.furnaceUntil-s.clock),ox+317*k,spriteTop+51*k-14,C.cream);
         if(s.furnaceAt>s.clock)this.timer(c,e,`🪙 ${formatTime(s.furnaceAt-s.clock)}`,ox+317*k,spriteTop+51*k-40,C.cream);}
       c.restore();return;
-    }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
+    }else if(image&&!e.id.startsWith('plot')){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){if(image?.complete&&image.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,PLOT_FRAME_PX.x,PLOT_FRAME_PX.y,PLOT_FRAME_PX.w,PLOT_FRAME_PX.h,x,y,w,h);}if(e.watered){c.fillStyle='rgba(30,18,8,0.22)';c.fillRect(x,y,w,h);}
       if(e.crop){const mature=ready(e,s);for(const px of [14,35])for(const py of [18,35]){r(px,py,9,4,'#527745');r(px+4,py-6,4,12,'#5f8e46');if(mature&&e.crop==='strawberry'){r(px+1,py-3,9,9,'#df6753');r(px+3,py-1,2,2,'#ffe0a0');}if(mature&&e.crop==='wheat'){r(px+3,py-17,4,18,'#d9ae52');r(px,py-16,10,4,'#f0ca6e');r(px,py-9,10,4,'#f0ca6e');}}

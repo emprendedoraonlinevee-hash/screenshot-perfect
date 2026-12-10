@@ -169,3 +169,24 @@ describe("House chimney smoke", () => {
     expect(lit.moveTo).toHaveBeenCalledWith(expect.closeTo(537.4, 1), expect.any(Number));
   });
 });
+
+describe("Plot planting visuals", () => {
+  it("draws the framed plot and then the planted crop on top of it", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 894, naturalHeight: 894 } as HTMLImageElement;
+    renderer.images.set("PLOT_EMPTY", image);
+    const state = initialState(0);
+    const plot = state.entities.find((entity) => entity.id === "plot0");
+    if (!plot) throw new Error("Missing plot0 in initial state");
+    plot.crop = "wheat";
+    const context = createContext();
+
+    renderer.drawEntity(context, plot, state, 0);
+
+    expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, plot.x, plot.y, plot.w, plot.h);
+    expect(context.fillRect).toHaveBeenCalled();
+    const imageCall = (context.drawImage as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0] ?? 0;
+    const rectCall = (context.fillRect as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0] ?? 0;
+    expect(rectCall).toBeGreaterThan(imageCall);
+  });
+});
