@@ -1,5 +1,5 @@
 import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
-import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, SEED_CROPS, type AvatarFrame, type Item, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
@@ -43,7 +43,7 @@ function toolApplies(item: Item | null, e: Entity): boolean {
   if (item === 'axe' || item === 'iron_axe') return e.asset === 'TREE';
   if (item === 'pickaxe') return e.asset.startsWith('MINE_');
   if (item === 'wood') return e.id === 'stove';
-  if (item === 'strawberry_seed' || item === 'wheat_seed' || item === 'corn_seed' || item === 'carrot_seed' || item === 'water' || item === 'scissors') return e.id.startsWith('plot');
+  if ((item !== null && SEED_CROPS[item]) || item === 'water' || item === 'scissors') return e.id.startsWith('plot');
   if (item === 'chicken') return e.asset === 'CHICKEN_COOP';
   if (item === 'cow_food') return e.asset === 'COW';
   if (item === 'pig_food') return e.asset === 'PIG';
@@ -145,7 +145,7 @@ export class GameEngine {
     const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
     const before={hits:e.hits,watered:e.watered,crop:e.crop,miningLevel:s.miningLevel,cart:e.cart};
     const result=action(s,e);
-    const planted=(item==='strawberry_seed'||item==='wheat_seed'||item==='corn_seed'||item==='carrot_seed')&&e.crop!==before.crop;
+    const planted=!!(item&&SEED_CROPS[item])&&e.crop!==before.crop;
     const validToolAction=
       (toolCol===1&&e.hits!==before.hits)||
       (toolCol===2&&(s.miningLevel!==before.miningLevel||e.cart!==before.cart))||

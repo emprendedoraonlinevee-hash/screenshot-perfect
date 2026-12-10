@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_FRAMES, CROP_ROW, CROP_SCALE, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, initialState, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -228,6 +228,39 @@ describe("Plot planting visuals", () => {
     const share = ((fx1 - fx0) * CROP_SCALE) / ASSETS.PLOT_EMPTY.width;
     expect(share).toBeGreaterThanOrEqual(0.7);
     expect(share).toBeLessThanOrEqual(0.8);
+  });
+
+  it("anchors all 12 new crop phases at the plot center", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
+    renderer.images.set("CULTIVOS_2", sheet);
+    const state = initialState(0);
+    const plot = state.entities.find((entity) => entity.id === "plot0");
+    if (!plot) throw new Error("Missing plot0 in initial state");
+    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
+
+    for (const crop of ["lettuce", "tomato", "blueberry", "pumpkin"] as const) {
+      const row = CROP_ROW[crop];
+      if (row === undefined) throw new Error(`Missing crop row for ${crop}`);
+      for (const stage of [0, 1, 2] as const) {
+        plot.crop = crop;
+        plot.watered = stage > 0;
+        plot.readyAt = stage === 2 ? state.clock : state.clock + 30000;
+        const context = createContext();
+
+        renderer.drawEntity(context, plot, state, 0);
+
+        const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
+        if (!call) throw new Error(`Crop ${crop} stage ${stage} was not drawn`);
+        const [, sx, sy, sw, sh, dx, dy, dw] = call as number[];
+        const [x0, y0, x1, y1] = CROP_FRAMES_2[row]![stage]!;
+        expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2, 5);
+      }
+    }
+    const widestFrame = Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
+    expect((widestFrame * CROP_SCALE_2) / ASSETS.PLOT_EMPTY.width).toBeCloseTo(0.75, 5);
   });
 });
 

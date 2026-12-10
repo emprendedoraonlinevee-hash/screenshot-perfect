@@ -1,4 +1,4 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_FRAMES, CROP_ROW, CROP_SCALE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_FRAMES, CROP_FRAMES_2, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SHEET_BY_TYPE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
@@ -274,16 +274,22 @@ export class Renderer {
       c.stroke();}
     c.globalAlpha=1;
   }
-  /** Cultivo de la hoja: recorte de la fila del tipo y la columna de la fase, con la base en el centro de la parcela. */
+  /** Cultivo de su hoja: recorte de la fila del tipo y columna de fase, con la base en el centro de la parcela. */
   private drawCrop(c:CanvasRenderingContext2D,e:Entity,s:GameState,x:number,y:number,w:number,h:number){
-    const img=this.images.get('CULTIVOS');if(!img?.complete||!img.naturalWidth||!e.crop)return;
+    if(!e.crop)return;
+    const sheet=CROP_SHEET_BY_TYPE[e.crop];if(!sheet)return;
+    const img=this.images.get(sheet);if(!img?.complete||!img.naturalWidth)return;
     const row=CROP_ROW[e.crop];if(row===undefined)return;
-    const stage=cropStage(e,s);const frame=CROP_FRAMES[row]?.[stage];const baseY=CROP_BASE_Y[row]?.[stage];if(!frame||baseY===undefined)return;
-    const [x0,y0,x1,y1]=frame;const dw=(x1-x0)*CROP_SCALE,dh=(y1-y0)*CROP_SCALE;
+    const stage=cropStage(e,s);
+    const frames=sheet==='CULTIVOS'?CROP_FRAMES:CROP_FRAMES_2;
+    const baseYs=sheet==='CULTIVOS'?CROP_BASE_Y:CROP_BASE_Y_2;
+    const scale=sheet==='CULTIVOS'?CROP_SCALE:CROP_SCALE_2;
+    const frame=frames[row]?.[stage];const baseY=baseYs[row]?.[stage];if(!frame||baseY===undefined)return;
+    const [x0,y0,x1,y1]=frame;const dw=(x1-x0)*scale,dh=(y1-y0)*scale;
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     // Ancla la base del tallo/raíz (no los frutos colgantes) en el centro geométrico de la parcela.
     const art=plotArtRect(x,y,w,h);const ax=art.x+art.w/2,ay=art.y+art.h/2;
-    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay-(baseY-y0)*CROP_SCALE,dw,dh);
+    c.drawImage(img,x0,y0,x1-x0,y1-y0,ax-dw/2,ay-(baseY-y0)*scale,dw,dh);
   }
   /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
   private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){

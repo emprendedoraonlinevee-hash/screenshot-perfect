@@ -292,4 +292,24 @@ describe('Tienda de Marta: semillas y cosechas separadas',()=>{
     expect(count(s,'corn')).toBe(1);
     expect(count(s,'corn_seed')).toBe(0);
   });
+  it.each([
+    ['lettuce_seed', 'lettuce'],
+    ['tomato_seed', 'tomato'],
+    ['blueberry_seed', 'blueberry'],
+    ['pumpkin_seed', 'pumpkin'],
+  ] as const)('buys and plants %s as %s, then harvests the crop', (seed, crop) => {
+    const s=initialState(0); s.gold=100;
+    expect(buy(s,seed,1)).toBe(true);
+    expect(count(s,seed)).toBe(1);
+    expect(count(s,crop)).toBe(0);
+    s.selected=seed;
+    const e=plot();
+    action(s,e);
+    expect(e.crop).toBe(crop);
+    expect(count(s,seed)).toBe(0);
+    e.watered=true; e.readyAt=s.clock; s.selected='scissors';
+    action(s,e);
+    expect(count(s,crop)).toBe(1);
+    expect(count(s,seed)).toBe(0);
+  });
 });

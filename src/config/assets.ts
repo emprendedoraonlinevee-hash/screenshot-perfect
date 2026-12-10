@@ -11,8 +11,9 @@ export const ASSETS = {
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
   // Parcela cuadrada, como su PNG (816×816 px de marco): 56×56 para no deformar el arte y que el imán use el tamaño real.
   PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 56 },
-  // Hoja de cultivos: 3 columnas (brote, crecido, cosecha) × 4 filas (fresa, zanahoria, trigo, maíz). Recortes en CROP_FRAMES.
+  // Hojas de cultivos: 3 columnas (brote, crecido, cosecha) × 4 filas. Recortes en CROP_FRAMES y CROP_FRAMES_2.
   CULTIVOS: { url: '/assets/cultivos/cultivos_sheet_1.png', width: 1024 / 3, height: 256 },
+  CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
@@ -82,10 +83,33 @@ export const CROP_BASE_Y = [
   [697, 711, 715],
   [939, 968, 994],
 ] as const;
+// Recortes opacos de la segunda hoja, en filas de lechuga, tomate, arándanos y calabaza.
+export const CROP_FRAMES_2: readonly (readonly (readonly [number, number, number, number])[])[] = [
+  [[137, 114, 222, 173], [431, 71, 592, 204], [741, 55, 941, 229]],
+  [[134, 332, 221, 444], [424, 288, 600, 477], [728, 267, 951, 483]],
+  [[140, 590, 217, 697], [421, 554, 603, 731], [738, 542, 946, 731]],
+  [[116, 841, 247, 943], [371, 806, 659, 979], [685, 791, 1000, 995]],
+];
+// Y de la base visible del tallo/raíz para cada recorte de la segunda hoja.
+export const CROP_BASE_Y_2 = [
+  [173, 204, 229],
+  [444, 477, 483],
+  [697, 731, 731],
+  [943, 979, 995],
+] as const;
 // Fila de la hoja para cada cultivo sembrado.
-export const CROP_ROW: Record<string, number> = { strawberry: 0, carrot: 1, wheat: 2, corn: 3 };
+export const CROP_ROW: Record<string, number> = {
+  strawberry: 0, carrot: 1, wheat: 2, corn: 3,
+  lettuce: 0, tomato: 1, blueberry: 2, pumpkin: 3,
+};
+export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2'> = {
+  strawberry: 'CULTIVOS', carrot: 'CULTIVOS', wheat: 'CULTIVOS', corn: 'CULTIVOS',
+  lettuce: 'CULTIVOS_2', tomato: 'CULTIVOS_2', blueberry: 'CULTIVOS_2', pumpkin: 'CULTIVOS_2',
+};
 // Escala común (píxeles de mundo por píxel de hoja): el cultivo más ancho (fresa cosechada) ocupa 75 % del ancho de la parcela. Las plantas altas pueden sobresalir hacia arriba.
 export const CROP_SCALE = (0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
+// La hoja 2 mantiene la misma anchura visual máxima aunque sus recortes sean mayores.
+export const CROP_SCALE_2 = (0.75 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
 
 /** Casa (casa_nueva_v2.png, 1248 px de ancho): boca superior de la chimenea, en píxeles del sprite. */
 export const HOUSE_SOURCE_WIDTH = 1248;

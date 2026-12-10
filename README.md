@@ -30,7 +30,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 ### Archivos
 
 - `src/game/model.ts`: `magneticSnap` (imán), `canPlace` (rechazo por solape entre parcelas) y `normalizeState` (migración a 56×56).
-- `src/config/assets.ts`: `PLOT_EMPTY` (56×56) y `PLOT_FRAME_PX` (recorte del marco del PNG).
+- `src/config/assets.ts`: `PLOT_EMPTY` (56×56), `PLOT_FRAME_PX` y las hojas de cultivos `CULTIVOS` (fresa, zanahoria, trigo y maíz) y `CULTIVOS_2` (lechuga, tomate, arándanos y calabaza). Cada hoja tiene 3 fases por fila, recortadas en `CROP_FRAMES` / `CROP_FRAMES_2` y ancladas en `CROP_BASE_Y` / `CROP_BASE_Y_2`.
 - `src/game/renderer.ts`: dibuja el PNG recortado dentro de la caja de la parcela (rama `e.id.startsWith('plot')`). El PNG se dibuja al `PLOT_DRAW_SCALE` (85 %) de la caja y centrado en ella (`plotArtRect`); el imán, el solape y el hitbox siguen usando la caja lógica completa de 56×56, y el anclaje del cultivo usa esa misma caja visual.
 - `src/game/engine.ts`: fantasma al mover, conversión de coordenadas con `world()` y colocación en `click()`.
 - `src/game/model.test.ts`: bloques `imán de parcelas en los 4 lados` y `sistema de parcelas blindado`.
@@ -48,7 +48,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 5. **Rechazo.** `canPlace` rechaza solo el solape exacto entre parcelas. No rechaza por sólidos ni por posición dentro de la isla.
 6. **Coordenadas.** El imán trabaja con coordenadas absolutas del mundo (`engine.world()`). Nunca usa coordenadas de pantalla ni de cámara.
 7. **Dibujo y Y-sorting.** Las parcelas se ordenan por su base (`y + h`), de la más alta a la más baja (`plotsInDrawOrder`). Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba. Ni el cultivo ni el riego cambian la caja.
-8. **Regla de centrado de cultivos:** La base visual del tallo o raíz de cada fase debe quedar en el centro geométrico de la tierra (`ay`). `CROP_BASE_Y` en `src/config/assets.ts` define el anclaje vertical por cultivo y fase, y `drawCrop` lo escala desde la hoja al centro común. En la fresa madura se ancla la base del tallo, no el extremo de las bayas colgantes. No cambiar estos anclajes sin una revisión visual previa.
+8. **Regla de centrado de cultivos:** La base visual del tallo o raíz de cada fase debe quedar en el centro geométrico de la tierra (`ay`). `CROP_BASE_Y` y `CROP_BASE_Y_2` en `src/config/assets.ts` definen el anclaje vertical por cultivo y fase, y `drawCrop` lo escala desde la hoja al centro común. En la fresa madura se ancla la base del tallo, no el extremo de las bayas colgantes. No cambiar estos anclajes sin una revisión visual previa.
 9. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
 
 ### Cómo añadir un tipo nuevo (T1–T4 u otro)
