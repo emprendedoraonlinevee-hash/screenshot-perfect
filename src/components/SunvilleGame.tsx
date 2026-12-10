@@ -12,6 +12,8 @@ const NPC_PORTRAITS:Record<string,keyof typeof ASSETS>={Beto:'NPC_BETO',Rita:'NP
 const npcPortrait=(name:string)=>{const asset=NPC_PORTRAITS[name];return asset?ASSETS[asset].url:null;};
 const interactionAnchorY=(entity:Entity)=>{
   if(entity.id==='house')return entity.y+entity.h-44;
+  // Las minas: el aviso se sitúa justo encima de la parte visible del sprite (y del contador o de "Recoger", si lo hay).
+  if(entity.asset.startsWith('MINE_')){const a:{height:number;baseInset?:number;topInset?:number}=ASSETS[entity.asset];const visibleTop=entity.y+entity.h-a.height+(a.baseInset??0)+(a.topInset??0);return visibleTop-((entity.cart??'idle')==='idle'?4:29);}
   if(entity.asset.startsWith('NPC_'))return entity.y+entity.h-ASSETS[entity.asset].height-14;
   return entity.y-44;
 };
