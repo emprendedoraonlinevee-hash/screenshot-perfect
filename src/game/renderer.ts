@@ -1,6 +1,7 @@
 import { ASSETS, CARPENTRY_BACK_EDGE, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, formatTime, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
+import { applyEdgeOutline } from './sprite-outline';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
   body: { boy: 'CHAR_BODY_BOY', girl: 'CHAR_BODY_GIRL' },
@@ -147,7 +148,7 @@ export class Renderer {
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS.COW;const frames=size.frames??3;
       const eating=cowEating(e,s.clock);const state=eating?1+(Math.floor(time/700)%2):0;
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
-      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;const outlineRadius=Math.max(1,Math.round(1.5/(size.width/fw)));const sheet=this.outlinedSheet(e.asset,image,outlineRadius);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sheet,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
       if(eating){const start=(e.fedUntil??0)-COW_CYCLE_MS;const p=Math.max(0,Math.min(1,(s.clock-start)/COW_EAT_MS));const bx=x+w/2-20,by=spriteTop+30;c.fillStyle='#1d2a33';c.fillRect(bx-1,by-1,42,7);c.fillStyle='#4aa3df';c.fillRect(bx,by,40*p,5);}
       if((e.milk??0)>0)this.tag(c,`🥛 ${e.milk}`,x+w/2,spriteTop+14,C.cream);
     }else if(e.asset==='PIG'){
@@ -156,7 +157,7 @@ export class Renderer {
       const durations=[6000,5000,5000];const total=durations.reduce((t,d)=>t+d,0);
       let t=(time+((e.x*37+e.y*11)%total))%total,state=0;for(;state<frames-1;state++){const d=durations[state]??0;if(t<d)break;t-=d;}
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
-      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;const outlineRadius=Math.max(1,Math.round(1.5/(size.width/fw)));const sheet=this.outlinedSheet(e.asset,image,outlineRadius);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sheet,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
     }else if(e.asset==='CHICKEN_COOP'){
       // Tira de 3 estados: 0, 1 o 2 gallinas en el techo. Se ancla en la base del footprint.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??3;const state=Math.min(frames-1,Math.max(0,e.chickens??0));
@@ -216,6 +217,15 @@ export class Renderer {
     g.addColorStop(0,`rgba(255,252,210,${a})`);g.addColorStop(0.4,`rgba(255,220,100,${0.95*a})`);g.addColorStop(0.75,`rgba(255,130,30,${0.6*a})`);g.addColorStop(1,'rgba(255,90,20,0)');
     c.fillStyle=g;c.fillRect(-r2,-r2,2*r2,2*r2);c.restore();
     c.restore();
+  }
+  /** Hoja con contorno gris oscuro sobre el borde (aliasing tapado). Se procesa una vez, al primer dibujo con la imagen cargada. */
+  private sheetCache=new Map<string,HTMLCanvasElement|null>();
+  private outlinedSheet(key:string,image:HTMLImageElement,radius:number):CanvasImageSource{
+    const cached=this.sheetCache.get(key);if(cached!==undefined)return cached??image;
+    let out:HTMLCanvasElement|null=null;
+    try{const cv=document.createElement('canvas');cv.width=image.naturalWidth;cv.height=image.naturalHeight;const cx=cv.getContext('2d');
+      if(cx){cx.drawImage(image,0,0);const id=cx.getImageData(0,0,cv.width,cv.height);applyEdgeOutline(id.data,cv.width,cv.height,radius);cx.putImageData(id,0,0);out=cv;}}catch{out=null;}
+    this.sheetCache.set(key,out);return out??image;
   }
   /** Humo: hilos finos y ondulados que suben desde la chimenea y se desvanecen. */
   /** Humo fino de cigarrillo: volutas que nacen en la chimenea, suben, se ensanchan y se desvanecen. */
