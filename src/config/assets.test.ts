@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ASSETS, TREE_STUMP_OFFSET_PX } from './assets';
 
 describe('tree sprites', () => {
+  it('uses the uploaded maceta artwork for the wooden pot item', () => {
+    expect(ASSETS.WOODEN_POT.url).toBe('/assets/cultivos/maceta_arbol.png');
+    expect(ASSETS.WOODEN_POT.width).toBe(56);
+    expect(ASSETS.WOODEN_POT.height).toBe(56);
+  });
   it('uses the four-state carpentry sheet with a fixed frame size',()=>{expect(ASSETS.CARPENTRY.url).toBe('/assets/carpinteria_sheet.png');expect(ASSETS.CARPENTRY.frames).toBe(4);expect(ASSETS.CARPENTRY.anchorX).toBeGreaterThan(0);});
   it('uses the three-state chicken coop sheet anchored at its base',()=>{expect(ASSETS.CHICKEN_COOP.url).toBe('/assets/gallinero_alisado.png');expect(ASSETS.CHICKEN_COOP.frames).toBe(3);expect(ASSETS.CHICKEN_COOP.baseInset).toBeGreaterThan(0);expect(ASSETS.CHICKEN_COOP.anchorX).toBeGreaterThan(0);});
   it('uses the grown tree and the stump at the same pixel scale so the trunk does not jump', () => {

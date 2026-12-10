@@ -70,3 +70,9 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 ### Verificación
 
 `npm run test` (incluye el barrido de posiciones alrededor de cada lado y el caso de contacto), `npx tsc --noEmit` y `npm run build`. Para cambios visuales o de arrastre, comprueba también en el navegador con un arrastre real.
+
+## Macetas para mini árboles
+
+- El horno encendido funde 4 de metal en 1 Tornillo de Metal en 2 minutos.
+- La mesa de carpintería fabrica 1 Maceta de Madera en 4 minutos con 4 tablas y 4 tornillos; su icono usa `public/assets/cultivos/maceta_arbol.png`.
+- Las semillas de girasol, olivo, cacao y café no se plantan en parcelas normales: `action` devuelve `Necesitas una maceta` sin consumir la semilla.

@@ -65,6 +65,38 @@ describe('recetas de estaciones con lingotes y tablas', () => {
     expect(s.furnaceJob).toBe('steel');
     updateTime(s, s.clock + 300000); expect(count(s, 'steel')).toBe(1);
   });
+  it('funde 4 metales en un tornillo en 2 minutos con el horno encendido', () => {
+    const s = initialState(0);
+    addItem(s, 'metal', 4);
+    expect(startStationJob(s, 'metal_screw')).toBe(false);
+    s.furnaceUntil = 300000;
+    expect(startStationJob(s, 'metal_screw')).toBe(true);
+    expect(count(s, 'metal')).toBe(0);
+    updateTime(s, 120000 - 1); expect(count(s, 'metal_screw')).toBe(0);
+    updateTime(s, 120000); expect(count(s, 'metal_screw')).toBe(1);
+  });
+  it('fabrica una maceta con 4 tablas y 4 tornillos en 4 minutos', () => {
+    const s = initialState(0);
+    addItem(s, 'plank', 4); addItem(s, 'metal_screw', 4);
+    expect(startStationJob(s, 'wooden_pot')).toBe(true);
+    expect(count(s, 'plank')).toBe(0); expect(count(s, 'metal_screw')).toBe(0);
+    updateTime(s, 240000 - 1); expect(count(s, 'wooden_pot')).toBe(0);
+    updateTime(s, 240000); expect(count(s, 'wooden_pot')).toBe(1);
+  });
+});
+
+describe('semillas de mini árboles', () => {
+  it.each(['sunflower_seed', 'olive_seed', 'cacao_seed', 'coffee_seed'] as const)(
+    '%s necesita una maceta y no se consume en una parcela normal',
+    seed => {
+      const s = initialState(0);
+      const plot = entity('plot-mini-tree', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
+      addItem(s, seed, 1); s.selected = seed;
+      expect(action(s, plot)).toBe('Necesitas una maceta');
+      expect(count(s, seed)).toBe(1);
+      expect(plot.crop).toBeUndefined();
+    },
+  );
 });
 
 describe('imán de parcelas en los 4 lados', () => {

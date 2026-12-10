@@ -6,6 +6,8 @@ export const ASSETS = {
   // Árbol y tocón usan la misma escala (140 px lógicos / 1200 px del PNG) para que el tronco no salte al talar.
   TREE: { url: '/assets/arbol_t1.png', width: 104.53, height: 140 },
   TREE_STUMP: { url: '/assets/tocon.png', width: 45.5, height: 24.15 },
+  // Icono cuadrado de la maceta de madera para recetas y mochila.
+  WOODEN_POT: { url: '/assets/cultivos/maceta_arbol.png', width: 56, height: 56 },
   // Borde izquierdo del tocón dentro de arbol_t1.png (px del PNG): el tocón es un recorte exacto en esa posición.
   // Así el tocón ocupa el mismo sitio que la base del árbol.
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
