@@ -82,11 +82,19 @@ export function roomViewCenter(scene: Scene): { x: number; y: number } | null {
 export const bounds = (scene: Scene) => scene === 'SUNVILLE' ? { x: 60, y: 60, w: 2280, h: 1680 } : scene.endsWith('INTERIOR') ? { x: 180, y: 280, w: 740, h: 380 } : { x: 100, y: 215, w: 900, h: 460 };
 /** Tamaño del mapa en píxeles lógicos. La plaza usa cámara que sigue al jugador. */
 export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 1800, follow: true } : { w: 1100, h: 850, follow: false };
+// Suelo de madera de la planta baja: dónde se pueden colocar objetos. La pared del fondo queda fuera (y<525).
+export const HOUSE_FLOOR = { x: 115, y: 525, w: 870, h: 135 };
+export function placementBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : bounds(scene); }
 export function canPlace(s: GameState, e: Entity): boolean {
-  const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = bounds(s.scene);
+  const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = placementBounds(s.scene);
+  // En el suelo de la casa se mide la base (línea donde toca el piso), no la altura del sprite.
+  const ground = { x: e.x, y: e.y + e.h - 6, w: e.w, h: 6 };
+  const onFloor = s.scene === 'HOUSE_INTERIOR'
+    ? ground.x >= b.x && ground.x + ground.w <= b.x + b.w && ground.y >= b.y && ground.y + ground.h <= b.y + b.h && !sceneEntities(s).some(o => o.asset === 'STAIRS' && overlaps(ground, o))
+    : base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x + b.w && base.y + base.h <= b.y + b.h;
   // Las parcelas no son sólidas, así que se comprueba su solape aparte: nunca quedan encimadas.
   const plotOverlap = e.id.startsWith('plot') && sceneEntities(s).some(o => o.id !== e.id && o.id.startsWith('plot') && !o.removed && overlaps(e, o));
-  return !plotOverlap && base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
+  return !plotOverlap && onFloor && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
 }
 /** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 5 px, en los 4 lados, sin superponerse. */
 export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
