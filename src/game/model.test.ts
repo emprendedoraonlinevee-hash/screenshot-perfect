@@ -201,3 +201,36 @@ describe('cámara de la casa', () => {
     expect(roomViewCenter('SUNVILLE')).toBeNull();
   });
 });
+
+// Blindaje del sistema de parcelas (ver README, "Sistema de parcelas"). No relajar estas reglas sin revisar el README.
+describe('sistema de parcelas blindado', () => {
+  it('todas las parcelas iniciales son movibles, no sólidas y de 56×56', () => {
+    const s = initialState(0);
+    const plots = s.entities.filter(e => e.id.startsWith('plot'));
+    expect(plots.length).toBe(4);
+    for (const p of plots) { expect(p.movable).toBe(true); expect(p.solid).toBe(false); expect(p.fw).toBe(0); expect(p.w).toBe(56); expect(p.h).toBe(56); }
+  });
+  it('cualquier posición a menos de 15 px de un lado queda alineada en los dos ejes', () => {
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, 56, 56, 0, 0, true);
+    for (let d = -14; d <= 14; d++) {
+      const right = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 456 + d, 400 + d, 56, 56, 0, 0, true), [p]);
+      expect(right).toEqual({ x: 456, y: 400 });
+      const left = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 344 + d, 400 + d, 56, 56, 0, 0, true), [p]);
+      expect(left).toEqual({ x: 344, y: 400 });
+      const below = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 456 + d, 56, 56, 0, 0, true), [p]);
+      expect(below).toEqual({ x: 400, y: 456 });
+      const above = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 344 + d, 56, 56, 0, 0, true), [p]);
+      expect(above).toEqual({ x: 400, y: 344 });
+    }
+  });
+  it('una parcela que toca por un lado se alinea en el otro eje aunque esté desplazada más de 15 px', () => {
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, 56, 56, 0, 0, true);
+    expect(magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 420, 457, 56, 56, 0, 0, true), [p])).toEqual({ x: 400, y: 456 });
+  });
+  it('la colocación exactamente encima de otra parcela se rechaza', () => {
+    const s = initialState(1000);
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
+    s.entities = [p, entity('plotB', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true)];
+    expect(canPlace(s, s.entities[1]!)).toBe(false);
+  });
+});
