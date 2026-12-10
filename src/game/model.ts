@@ -1,9 +1,9 @@
 import { footprintWidth, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
-export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'forge' | 'carpentry' | 'coop' | 'chicken' | 'cow' | 'pig' | 'feed';
+export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'forge' | 'carpentry' | 'coop' | 'chicken' | 'cow' | 'pig' | 'feed' | 'plank';
 export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; price?: number }> = {
   hand: { name: 'Mano', icon: '✋', tool: true }, strawberry_seed: { name: 'Semillas de fresa', icon: '🌱', price: 8 }, wheat_seed: { name: 'Semillas de trigo', icon: '🌾', price: 6 },
-  water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, coal_kit: { name: 'Kit minero T2', icon: '⛏️', price: 250 }, gold_kit: { name: 'Kit minero T3', icon: '⛏️', price: 500 }, void_kit: { name: 'Kit minero T4', icon: '⛏️', price: 1000 }, coal: { name: 'Carbón T2', icon: '🪨', price: 14 }, gold_ore: { name: 'Mineral de oro T3', icon: '🥇', price: 35 }, voidtonium: { name: 'Voidtonium T4', icon: '🔮', price: 80 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, forge: { name: 'Mesa de herrería', icon: '⚒️', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
+  water: { name: 'Regadera', icon: '💧', tool: true }, scissors: { name: 'Tijeras', icon: '✂️', tool: true }, axe: { name: 'Hacha T1', icon: '🪓', tool: true }, wood: { name: 'Madera T1', icon: '🪵' }, strawberry: { name: 'Fresa', icon: '🍓', price: 15 }, wheat: { name: 'Trigo', icon: '🌾', price: 10 }, flour: { name: 'Harina', icon: '🌼', price: 30 }, egg: { name: 'Huevo', icon: '🥚', price: 20 }, cake: { name: 'Tarta de fresa', icon: '🍰', price: 120 }, mine_kit: { name: 'Kit minero T1', icon: '⛏️', price: 100 }, coal_kit: { name: 'Kit minero T2', icon: '⛏️', price: 250 }, gold_kit: { name: 'Kit minero T3', icon: '⛏️', price: 500 }, void_kit: { name: 'Kit minero T4', icon: '⛏️', price: 1000 }, coal: { name: 'Carbón T2', icon: '🪨', price: 14 }, gold_ore: { name: 'Mineral de oro T3', icon: '🥇', price: 35 }, voidtonium: { name: 'Voidtonium T4', icon: '🔮', price: 80 }, pickaxe: { name: 'Pico T1', icon: '⛏️', tool: true }, plank: { name: 'Tabla de madera', icon: '🪵' }, metal: { name: 'Metal T1', icon: '🔩', price: 12 }, forge: { name: 'Mesa de herrería', icon: '⚒️', price: 300 }, carpentry: { name: 'Mesa de carpintería', icon: '🪚', price: 250 }, coop: { name: 'Casita de pollos', icon: '🏠', price: 150 }, chicken: { name: 'Pollito', icon: '🐤', price: 50 }, cow: { name: 'Vaca', icon: '🐄', price: 200 }, pig: { name: 'Cerda', icon: '🐖', price: 180 }, feed: { name: 'Comida de animales', icon: '🌽', price: 15 },
 };
 export type AvatarGender = 'boy' | 'girl';
 export type OutfitStyle = 'overalls' | 'dress';
@@ -26,7 +26,7 @@ export interface Entity { id: string; asset: AssetKey; label: string; x: number;
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
 export interface Order extends OrderTemplate { id: number }
-export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
+export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: 'flour' | 'feed'; carpentryAt: number; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
 export const TREE_REGROW_MS = 300000;
 export const ORDER_CAP = 3;
 export const ORDER_RESTOCK_MS = 10000;
@@ -39,7 +39,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Luis', text: 'Dame 6 de metal T1, por favor.', items: [['metal', 6]], gold: 110, xp: 30 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 48, 56, 48, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
@@ -95,6 +95,7 @@ export function ready(e: Entity,s: GameState) { return !!e.watered && (e.readyAt
 export function updateTime(s: GameState, now: number) {
   s.clock=now;
   for(const e of s.entities) if(e.stumpUntil!==undefined && now>=e.stumpUntil) { delete e.stumpUntil; e.hits=0; }
+  if(s.carpentryAt>0&&now>=s.carpentryAt){s.carpentryAt=0;addItem(s,'plank',1);note(s,'¡Tabla de madera lista! Ya está en tu mochila.');}
   for(const e of s.entities) if(e.asset.startsWith('MINE_')) updateCart(e,now);
   for(const e of s.entities) if(e.asset==='CHICKEN_COOP' && (e.chickens??0)>0 && (e.fedUntil??0)>0) {
     const end=Math.min(now,e.fedUntil??0); const at=e.eggAt??(now+300000);
@@ -165,6 +166,13 @@ export function action(s: GameState, e: Entity): string {
 export function startRecipe(s: GameState, recipe: 'cake' | 'flour' | 'feed'): boolean {
   if(recipe==='cake') {if(s.fireUntil<=s.clock||s.cookAt>0||count(s,'strawberry')<4||count(s,'flour')<1||count(s,'egg')<2)return false;consume(s,'strawberry',4);consume(s,'flour');consume(s,'egg',2);s.cookAt=s.clock+60000;return true;}
   if(s.millAt>0||count(s,'wheat')<2)return false;consume(s,'wheat',2);s.millRecipe=recipe;s.millAt=s.clock+60000;return true;
+}
+/** Banco de carpintería: 4 maderas T1 se convierten en 1 tabla de madera en 5 segundos. */
+export const CARPENTRY_MS = 5000;
+export function startCarpentry(s: GameState): boolean {
+  if (s.carpentryAt > 0 || count(s, 'wood') < 4) return false;
+  consume(s, 'wood', 4); s.carpentryAt = s.clock + CARPENTRY_MS;
+  return true;
 }
 export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
 export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',coal_kit:'MINE_T2',gold_kit:'MINE_T3',void_kit:'MINE_T4',forge:'FORGE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG'};

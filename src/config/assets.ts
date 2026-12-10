@@ -33,7 +33,8 @@ export const ASSETS = {
   COW: { url: null, width: 70, height: 50 },
   PIG: { url: null, width: 54, height: 40 },
   FORGE: { url: null, width: 88, height: 68 },
-  CARPENTRY: { url: null, width: 88, height: 68 },
+  // Banco de carpintería: tira de 4 estados (reposo y 3 movimientos). Mismo cuerpo de 88 px lógicos que antes.
+  CARPENTRY: { url: '/assets/carpinteria_sheet.png', width: 100.91, height: 100.13, frames: 4, baseInset: 10.56, anchorX: 52.51, topInset: 10.17, footprintW: 80 },
   DOOR: { url: null, width: 100, height: 120 },
   CHAR_BODY_BOY: { url: '/assets/body_boy.png', width: 68, height: 68 },
   CHAR_BODY_GIRL: { url: '/assets/body_girl.png', width: 68, height: 68 },

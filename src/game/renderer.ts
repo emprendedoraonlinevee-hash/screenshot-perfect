@@ -147,6 +147,13 @@ export class Renderer {
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
       if((e.eggs??0)>0)this.tag(c,`🥚 ${e.eggs}`,x+w/2,spriteTop-14,C.cream);
       c.restore();return;
+    }else if(e.asset==='CARPENTRY'){
+      // Tira de 4 estados: reposo (0) y 3 movimientos (1–3) sólo mientras se fabrica. Mismo tamaño fijo en todos los fotogramas.
+      const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??4;
+      const working=s.carpentryAt>s.clock;const state=working?1+(Math.floor(time/300)%(frames-1)):0;
+      const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2),spriteTop,size.width,size.height);}
+      c.restore();return;
     }else if(image){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){r(0,0,w,h,'#6e4e35');r(3,3,w-6,h-6,e.watered?'#684e39':'#947047');for(let i=0;i<4;i++)r(6,12+i*8,w-12,2,e.watered?'#7b6044':'#aa8656');
@@ -158,7 +165,7 @@ export class Renderer {
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'){r(0,15,w,h-15,'#b4a37c');r(0,3,w,18,'#7d8b6b');r(8,24,w-16,h-24,'#d7c89e');r(w/2-18,h-54,36,54,'#7b7355');r(w/2-12,h-47,24,47,'#9a8962');r(w/2+6,h-30,4,5,'#ead19a');if(e.id!=='exit'){r(8,35,w-16,24,'#eee2b9');this.text(c,e.id==='pets'?'ANIMALES':e.id==='market'?'MERCADO':'BANCO',x+w/2,y+51,C.dark,10);}
-    } else if(e.asset==='FORGE'||e.asset==='CARPENTRY'){r(8,35,w-16,33,'#846343');r(0,22,w,18,'#b69567');r(12,50,9,18,'#675943');r(w-21,50,9,18,'#675943');r(25,8,39,15,e.asset==='FORGE'?'#6b7470':'#d9b57b');
+    } else if(e.asset==='FORGE'){r(8,35,w-16,33,'#846343');r(0,22,w,18,'#b69567');r(12,50,9,18,'#675943');r(w-21,50,9,18,'#675943');r(25,8,39,15,e.asset==='FORGE'?'#6b7470':'#d9b57b');
     } else if(e.asset==='COW'||e.asset==='PIG'){r(4,12,w-8,h-22,e.asset==='COW'?'#ede7d0':'#d6a491');r(w-20,0,20,28,e.asset==='COW'?'#ded9c4':'#e4b3a1');r(10,h-13,8,13,'#685e50');r(w-25,h-13,8,13,'#685e50');if(e.asset==='COW')r(19,17,17,12,'#776f60');}
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
   }
