@@ -22,3 +22,50 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Sistema de parcelas (blindado)
+
+El sistema de alineación de las parcelas está validado con tests y en navegador. Antes de tocarlo, lee esta sección y ejecuta `npm run test`. Cambiar el diseño visual del PNG está permitido; cambiar las reglas de abajo no.
+
+### Archivos
+
+- `src/game/model.ts`: `magneticSnap` (imán), `canPlace` (rechazo por solape entre parcelas) y `normalizeState` (migración a 56×56).
+- `src/config/assets.ts`: `PLOT_EMPTY` (56×56) y `PLOT_FRAME_PX` (recorte del marco del PNG).
+- `src/game/renderer.ts`: dibuja el PNG recortado dentro de la caja de la parcela (rama `e.id.startsWith('plot')`).
+- `src/game/engine.ts`: fantasma al mover, conversión de coordenadas con `world()` y colocación en `click()`.
+- `src/game/model.test.ts`: bloques `imán de parcelas en los 4 lados` y `sistema de parcelas blindado`.
+
+### Reglas que no se rompen
+
+1. **Identidad.** El id de una parcela empieza por `plot` (`plot0`, `plot1`…). El imán, el solape y el dibujo se basan en ese prefijo. Un id distinto no se alinea.
+2. **Tamaño.** La caja lógica mide 56×56, igual que el marco cuadrado del PNG. Las distancias se miden entre bordes de esa caja, y esa caja coincide con el borde exterior del marco. Si cambias el PNG, mantén el marco cuadrado y recalcula `PLOT_FRAME_PX` para que el marco exterior ocupe exactamente la caja (hoy: `x 39, y 39, w 816, h 816` sobre un PNG de 894×894).
+3. **Movimiento.** Las parcelas son movibles (`movable: true`), con `fw: 0`, `fh: 0` y `solid: false`. Nunca bloquean al jugador ni a otros objetos.
+4. **Imán.** `SNAP_PX = 15` unidades de mundo. Esto implica:
+   - Lado a lado a menos de 15 px: se alinea borde con borde en X e Y, por los cuatro lados.
+   - Contacto: si una parcela toca a otra por un lado (menos de 15 px en el eje perpendicular), se alinea también en el otro eje, aunque esté desplazada más de 15 px.
+   - Dos pasadas: la segunda vuelve a alinear X usando la Y ya encajada, y viceversa.
+   - Si el conjunto solapa otra parcela, se conserva el eje que sí encaja. No hay empuje al hueco libre.
+5. **Rechazo.** `canPlace` rechaza solo el solape exacto entre parcelas. No rechaza por sólidos ni por posición dentro de la isla.
+6. **Coordenadas.** El imán trabaja con coordenadas absolutas del mundo (`engine.world()`). Nunca usa coordenadas de pantalla ni de cámara.
+7. **Dibujo.** El marco va primero; encima se dibujan los cultivos y el riego. Ninguno de los dos cambia la caja.
+8. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
+
+### Cómo añadir un tipo nuevo (T1–T4 u otro)
+
+- Crea la entidad con `entity('plotX', 'ASSET', 'Nombre', x, y, 56, 56, 0, 0, true)`.
+- En `ASSETS` define el asset con `width: 56, height: 56`.
+- Usa una imagen cuadrada con marco y un recorte `PLOT_FRAME_PX` propio, dibujado como en `renderer.ts`.
+- No escribas lógica de alineación nueva. Usa `magneticSnap` y `canPlace`.
+- Añade al menos un test de alineación para el nuevo tipo, como los del bloque `sistema de parcelas blindado`.
+- Tamaños distintos de 56×56 no están probados. No los mezcles sin tests nuevos.
+
+### Qué no hacer
+
+- No cambiar `SNAP_PX`, ni volver al empuje al hueco libre, ni comprobar sólidos en las parcelas.
+- No medir distancias desde el centro de la parcela ni con coordenadas de cámara.
+- No cambiar el prefijo `plot` de los ids.
+- No cambiar el PNG sin revisar `PLOT_FRAME_PX`.
+
+### Verificación
+
+`npm run test` (incluye el barrido de posiciones alrededor de cada lado y el caso de contacto), `npx tsc --noEmit` y `npm run build`. Para cambios visuales o de arrastre, comprueba también en el navegador con un arrastre real.

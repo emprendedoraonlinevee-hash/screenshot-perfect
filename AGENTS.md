@@ -35,3 +35,4 @@ use the editor.
 - Sprite URLs and exact logical dimensions belong to `src/config/assets.ts`; missing PNGs use procedural labeled pixel placeholders, never alter gameplay for artwork.
 - Entities use pixel coordinates, base-only collisions, and baseY depth sorting; magnetic placement only affects plots to preserve free placement.
 - Persist private saves through server functions with a random HttpOnly capability cookie hashed into a database key; never expose keys or other players' saves to browser clients.
+- Plot placement is locked. Before changing magnetic snap, plot rendering, plot assets or adding a plot type, read the "Sistema de parcelas (blindado)" section in `README.md` and keep its rules.
