@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Entity } from './model';
 import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticSnap, mapSize, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
@@ -247,5 +248,48 @@ describe('fases de los cultivos', () => {
     expect(cropStage(e, s)).toBe(1);
     e.readyAt = s.clock;
     expect(cropStage(e, s)).toBe(2);
+  });
+});
+
+describe('Tienda de Marta: semillas y cosechas separadas',()=>{
+  const plot=():Entity=>({id:'plot0',asset:'PLOT_EMPTY',label:'Parcela',x:0,y:0,w:56,h:56,fw:0,fh:0,solid:false,movable:true});
+  it('sells carrot seeds, not the carrot harvest',()=>{
+    const s=initialState(0); s.gold=100;
+    expect(buy(s,'carrot_seed',1)).toBe(true);
+    expect(count(s,'carrot_seed')).toBe(1);
+    expect(count(s,'carrot')).toBe(0);
+  });
+  it('buying the carrot harvest cannot be planted',()=>{
+    const s=initialState(0); s.gold=100;
+    buy(s,'carrot',1); s.selected='carrot';
+    const e=plot();
+    action(s,e);
+    expect(e.crop).toBeUndefined();
+    expect(count(s,'carrot')).toBe(1);
+  });
+  it('plants carrot seeds as a carrot crop and harvests a carrot',()=>{
+    const s=initialState(0); s.gold=100;
+    buy(s,'carrot_seed',1); s.selected='carrot_seed';
+    const e=plot();
+    action(s,e);
+    expect(e.crop).toBe('carrot');
+    expect(count(s,'carrot_seed')).toBe(0);
+    expect(count(s,'carrot')).toBe(0);
+    e.watered=true; e.readyAt=s.clock; s.selected='scissors';
+    action(s,e);
+    expect(count(s,'carrot')).toBe(1);
+    expect(count(s,'carrot_seed')).toBe(0);
+    expect(e.crop).toBeUndefined();
+  });
+  it('corn seeds plant corn and harvest corn, not seeds',()=>{
+    const s=initialState(0); s.gold=100;
+    buy(s,'corn_seed',1); s.selected='corn_seed';
+    const e=plot();
+    action(s,e);
+    expect(e.crop).toBe('corn');
+    e.watered=true; e.readyAt=s.clock; s.selected='scissors';
+    action(s,e);
+    expect(count(s,'corn')).toBe(1);
+    expect(count(s,'corn_seed')).toBe(0);
   });
 });
