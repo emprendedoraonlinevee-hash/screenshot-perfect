@@ -33,8 +33,8 @@ export const ASSETS = {
   CHICKEN: { url: null, width: 24, height: 28 },
   // Vaca: tira de 3 fotogramas (de pie, cabeza a medio agachar, pastando). Fotograma de 464×752 px del PNG, escala 0,22; base medida en la pezuña del fotograma de pie.
   COW: { url: '/assets/vaca_sheet.png', width: 102.08, height: 165.44, frames: 3, baseInset: 43.12, anchorX: 51.04, footprintW: 88 },
-  // Cerdo: tira de 3 fotogramas (de pie, echado, de patas arriba durmiendo). Fotograma de 469×768 px del PNG, escala 0,2; base medida en las pezuñas del fotograma de pie.
-  PIG: { url: '/assets/cerdito_sheet.png', width: 93.87, height: 153.6, frames: 3, baseInset: 47, anchorX: 46.93, footprintW: 80 },
+  // Cerdo: tira de 3 fotogramas (de pie, echado, de patas arriba durmiendo). Fotograma de 469×768 px del PNG, escala 0,17 (cuerpo ≈56 px, dos tercios de la vaca); base medida en las pezuñas del fotograma de pie.
+  PIG: { url: '/assets/cerdito_sheet.png', width: 79.8, height: 130.56, frames: 3, baseInset: 39.95, anchorX: 39.89, footprintW: 56 },
   // Horno de fundición: 2 estados (puerta cerrada encendida / abierta apagada). Cuerpo de 88 px lógicos; base, ancla y cima medidas en el PNG.
   FURNACE: { url: '/assets/horno_sheet.png', width: 130.86, height: 129.42, frames: 2, baseInset: 8.24, anchorX: 65.44, topInset: 10.51, footprintW: 80 },
   // Banco de carpintería: tira de 4 estados (reposo y 3 movimientos). Mismo cuerpo de 88 px lógicos que antes.
