@@ -183,18 +183,23 @@ export class Renderer {
     if(!e.id.startsWith('plot')){this.text(c,e.label,x+w/2,base+19,C.dark,12);this.text(c,`${w} × ${h} px`,x+w/2,base+31,'#53624790',9);}c.restore();
   }
   /** Luz de fuego dentro de la rejilla: halo rojo con núcleo amarillo que parpadea. `power` (0–1) sube al encender y baja al apagar. */
+  /** Luz del horno sin sprite: una elipse profunda que cubre ~80% de la rejilla (318,433 · 128×96 px del sprite) y un núcleo nítido. */
   private furnaceLight(c:CanvasRenderingContext2D,ox:number,top:number,k:number,time:number,power:number){
-    const cx=ox+310*k,cy=top+440*k;
+    const cx=ox+318*k,cy=top+433*k;
     const flick=0.8+0.12*Math.sin(time/85)+0.08*Math.sin(time/31+1.3);
     const a=Math.max(0,Math.min(1,power*flick));if(a<=0)return;
-    const radius=34*k*(0.9+0.1*flick);
+    const rx=64*k*(0.97+0.03*flick),ry=48*k*(0.97+0.03*flick);
     c.save();c.globalCompositeOperation='lighter';
-    const g=c.createRadialGradient(cx,cy,0,cx,cy,radius);
-    g.addColorStop(0,`rgba(255,240,150,${0.95*a})`);
-    g.addColorStop(0.3,`rgba(255,185,60,${0.8*a})`);
-    g.addColorStop(0.65,`rgba(235,70,25,${0.45*a})`);
-    g.addColorStop(1,'rgba(160,25,10,0)');
-    c.fillStyle=g;c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.fill();
+    // Capa profunda: rojo-naranja que llena el hueco de la rejilla y se apaga hacia los bordes.
+    c.save();c.translate(cx,cy);c.scale(1,ry/rx);
+    let g=c.createRadialGradient(0,0,0,0,0,rx);
+    g.addColorStop(0,`rgba(255,120,40,${0.85*a})`);g.addColorStop(0.5,`rgba(230,55,18,${0.6*a})`);g.addColorStop(0.8,`rgba(140,20,8,${0.3*a})`);g.addColorStop(1,'rgba(90,10,5,0)');
+    c.fillStyle=g;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore();
+    // Núcleo nítido: llama amarilla con borde definido.
+    const r2=rx*0.6;c.save();c.translate(cx,cy);c.scale(1,ry/rx);
+    g=c.createRadialGradient(0,0,0,0,0,r2);
+    g.addColorStop(0,`rgba(255,252,210,${a})`);g.addColorStop(0.4,`rgba(255,220,100,${0.95*a})`);g.addColorStop(0.75,`rgba(255,130,30,${0.6*a})`);g.addColorStop(1,'rgba(255,90,20,0)');
+    c.fillStyle=g;c.fillRect(-r2,-r2,2*r2,2*r2);c.restore();
     c.restore();
   }
   /** Humo: hilos finos y ondulados que suben desde la chimenea y se desvanecen. */
