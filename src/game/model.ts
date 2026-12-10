@@ -100,12 +100,12 @@ export function canPlace(s: GameState, e: Entity): boolean {
   const freeInHouse = s.scene === 'HOUSE_INTERIOR' && !e.fw;
   return !plotOverlap && onFloor && (freeInHouse || !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other))));
 }
-/** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 3 px, en los 4 lados, sin superponerse. */
+/** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 15 px, en los 4 lados, sin superponerse. */
 export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   if (!e.id.startsWith('plot')) return { x:e.x, y:e.y };
   const plots = others.filter(p => p.id !== e.id && p.id.startsWith('plot') && !p.removed);
   const hitsPlot = (x:number, y:number) => plots.some(p => x < p.x+p.w && x+e.w > p.x && y < p.y+p.h && y+e.h > p.y);
-  const SNAP_PX = 3;
+  const SNAP_PX = 15;
   let x = e.x, y = e.y;
   // Dos pasadas: la segunda alinea en X usando la Y ya encajada (y al revés), así queda borde con borde en los 4 lados.
   for (let pass = 0; pass < 2; pass++) {
