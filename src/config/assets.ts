@@ -28,7 +28,7 @@ export const ASSETS = {
   NPC_ANIMALS: { url: '/assets/npc_animals.png', width: 42.4, height: 68 },
   NPC_BANKER: { url: '/assets/npc_banker.png', width: 32.6, height: 68 },
   // Gallinero: tira de 3 estados (vacío, 1 gallina, 2 gallinas). Escala 90 px lógicos para el cuerpo (378 px del PNG); base y ancla medidas en píxeles.
-  CHICKEN_COOP: { url: '/assets/gallinero_sheet.png', width: 109.21, height: 182.86, frames: 3, baseInset: 55.24, anchorX: 57.38, footprintW: 80 },
+  CHICKEN_COOP: { url: '/assets/gallinero_alisado.png', width: 109.21, height: 182.86, frames: 3, baseInset: 56.64, anchorX: 57.39, footprintW: 80 },
   CHICKEN: { url: null, width: 24, height: 28 },
   COW: { url: null, width: 70, height: 50 },
   PIG: { url: null, width: 54, height: 40 },
