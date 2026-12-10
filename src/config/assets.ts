@@ -27,7 +27,8 @@ export const ASSETS = {
   NPC_OTO: { url: '/assets/npc_oto.png', width: 34.2, height: 68 },
   NPC_ANIMALS: { url: '/assets/npc_animals.png', width: 42.4, height: 68 },
   NPC_BANKER: { url: '/assets/npc_banker.png', width: 32.6, height: 68 },
-  CHICKEN_COOP: { url: null, width: 90, height: 90 },
+  // Gallinero: tira de 3 estados (vacío, 1 gallina, 2 gallinas). Escala 90 px lógicos para el cuerpo (378 px del PNG); base y ancla medidas en píxeles.
+  CHICKEN_COOP: { url: '/assets/gallinero_sheet.png', width: 109.21, height: 182.86, frames: 3, baseInset: 55.24, anchorX: 57.38, footprintW: 80 },
   CHICKEN: { url: null, width: 24, height: 28 },
   COW: { url: null, width: 70, height: 50 },
   PIG: { url: null, width: 54, height: 40 },
@@ -44,7 +45,7 @@ export const ASSETS = {
   CHAR_HAIR_SHORT: { url: '/assets/hair_short.png', width: 68, height: 68 },
   CHAR_HAIR_MESSY: { url: '/assets/hair_messy.png', width: 68, height: 68 },
   TOOLS_SHEET: { url: '/assets/tools_sheet.png', width: 32, height: 32 },
-} satisfies Record<string, { url: string | null; width: number; height: number; frames?: number; baseInset?: number; footprintW?: number; topInset?: number }>;
+} satisfies Record<string, { url: string | null; width: number; height: number; frames?: number; baseInset?: number; footprintW?: number; topInset?: number; anchorX?: number }>;
 export type AssetKey = keyof typeof ASSETS;
 /** Borde izquierdo del tocón dentro de arbol_t1.png, en píxeles del PNG (recorte exacto). */
 export const TREE_STUMP_OFFSET_PX = 249;
