@@ -231,3 +231,4 @@ h1,h2,h3,p { margin: 0; } h1,h2,h3 { font-family: var(--font-display); font-weig
 .avatar-modal { max-height: min(94vh, 760px); }
 .avatar-form { min-width: 0; overflow-y: auto; }
 .avatar-form .hair-group select { width: 160px; }
+.game-toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 7px 12px; border-radius: 9px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 3px 9px var(--shadow); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
