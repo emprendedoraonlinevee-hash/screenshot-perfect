@@ -82,7 +82,9 @@ export const bounds = (scene: Scene) => scene === 'SUNVILLE' ? { x: 60, y: 60, w
 export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 1800, follow: true } : { w: 1100, h: 850, follow: false };
 export function canPlace(s: GameState, e: Entity): boolean {
   const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = bounds(s.scene);
-  return base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
+  // Las parcelas no son sólidas, así que se comprueba su solape aparte: nunca quedan encimadas.
+  const plotOverlap = e.id.startsWith('plot') && sceneEntities(s).some(o => o.id !== e.id && o.id.startsWith('plot') && !o.removed && overlaps(e, o));
+  return !plotOverlap && base.x >= b.x && base.y >= b.y && base.x + base.w <= b.x+b.w && base.y+base.h <= b.y+b.h && !sceneEntities(s).some(other => other.id !== e.id && other.solid && overlaps(base, footprint(other)));
 }
 /** Imán de parcelas: encaja el borde exterior (la caja lógica coincide con el marco) a menos de 15 px, en los 4 lados, sin superponerse. */
 export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
@@ -97,7 +99,14 @@ export function magneticSnap(e: Entity, others: Entity[]): {x:number;y:number} {
   if (!hitsPlot(x, y)) return { x, y };
   if (x !== e.x && !hitsPlot(x, e.y)) return { x, y: e.y };
   if (y !== e.y && !hitsPlot(e.x, y)) return { x: e.x, y };
-  return { x: e.x, y: e.y };
+  // Soltada encima de otra parcela: empujarla al hueco libre más cercano, borde con borde.
+  let best: {x:number;y:number}|null = null, bestD = Infinity;
+  for (const p of plots) for (const c of [{x:p.x-e.w,y:e.y},{x:p.x+p.w,y:e.y},{x:e.x,y:p.y-e.h},{x:e.x,y:p.y+p.h}]) {
+    if (hitsPlot(c.x, c.y)) continue;
+    const d = Math.hypot(c.x-e.x, c.y-e.y);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best ?? { x: e.x, y: e.y };
 }
 export function movePlayer(s: GameState, dx: number, dy: number) {
   const b=bounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
