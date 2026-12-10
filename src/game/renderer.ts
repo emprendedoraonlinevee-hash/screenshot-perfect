@@ -174,6 +174,21 @@ export class Renderer {
         // Por debajo del sprite: las herramientas que pasan por el borde siguen por encima.
         const k=size.width/fw,ox=x+w/2-(size.anchorX??size.width/2),e0=CARPENTRY_BACK_EDGE;c.fillStyle='#050403';c.fillRect(ox+e0.x0*k,spriteTop+e0.y0*k,(e0.x1-e0.x0)*k,e0.rows*k);c.drawImage(image,state*fw,0,fw,fh,x+w/2-(size.anchorX??size.width/2)+(CARPENTRY_FRAME_SHIFT_PX[state]??0)*(size.width/fw),spriteTop,size.width,size.height);}
       c.restore();return;
+    }else if(e.asset==='STONE_STOVE'){
+      // Cocina de piedra movible (sin caja de colisión). El fuego ya viene pintado en la boca: se tapa cuando está apagada y se ilumina cuando está encendida.
+      const size:{width:number;height:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];
+      const k=size.width/1024;const spriteTop=y+h-size.height+(size.baseInset??0);const ox=x+w/2-(size.anchorX??size.width/2);
+      if(image?.complete&&image.naturalWidth){
+        c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,ox,spriteTop,size.width,size.height);
+        const lit=s.fireUntil>s.clock;
+        if(!lit){c.fillStyle='rgba(26,17,13,0.94)';c.fillRect(ox+410*k,spriteTop+738*k,135*k,68*k);}
+        else{
+          this.chimneySmoke(c,ox+600*k,spriteTop+137*k,time);
+          this.hearthLight(c,ox+477*k,spriteTop+773*k,k,time);
+        }
+      }
+      if(s.cookAt){if(s.cookAt>s.clock)this.timer(c,e,formatTime(s.cookAt-s.clock),ox+600*k,spriteTop-6,C.cream);else this.tag(c,'¡Lista!',ox+600*k,spriteTop-6,C.cream);}
+      c.restore();return;
     }else if(e.asset==='FURNACE'){
       // Horno de 2 estados: puerta cerrada mientras arde (fotograma 1) o abierta apagado (fotograma 2). Anclado en la base, tamaño fijo.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??2;
@@ -190,8 +205,6 @@ export class Renderer {
     if(e.id.startsWith('plot')){if(image?.complete&&image.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,PLOT_FRAME_PX.x,PLOT_FRAME_PX.y,PLOT_FRAME_PX.w,PLOT_FRAME_PX.h,x,y,w,h);}if(e.watered){c.fillStyle='rgba(30,18,8,0.22)';c.fillRect(x,y,w,h);}
       if(e.crop){const mature=ready(e,s);for(const px of [14,35])for(const py of [18,35]){r(px,py,9,4,'#527745');r(px+4,py-6,4,12,'#5f8e46');if(mature&&e.crop==='strawberry'){r(px+1,py-3,9,9,'#df6753');r(px+3,py-1,2,2,'#ffe0a0');}if(mature&&e.crop==='wheat'){r(px+3,py-17,4,18,'#d9ae52');r(px,py-16,10,4,'#f0ca6e');r(px,py-9,10,4,'#f0ca6e');}if(mature&&e.crop==='corn'){r(px+3,py-17,4,18,'#5f8e46');r(px+1,py-12,7,10,'#f2c94c');r(px+2,py-11,2,8,'#e0a93a');}}
       if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.timer(c,e,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
-    } else if(e.asset==='STONE_STOVE'){c.restore();return;
-
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'&&e.id==='exit'&&s.scene==='HOUSE_INTERIOR'){
@@ -251,6 +264,21 @@ export class Renderer {
       for(let j=0;j<=10;j++){const a=t0-j*0.12;if(a<0)break;const x=cx+Math.sin(a*2.4+i*2)*(1.2+a*2.2);const y=cy-a*16;if(j)c.lineTo(x,y);else c.moveTo(x,y);}
       c.stroke();}
     c.globalAlpha=1;
+  }
+  /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
+  private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){
+    const flick=0.85+0.1*Math.sin(time/85)+0.05*Math.sin(time/31+1.3);
+    const rx=110*k*flick,ry=80*k*flick;
+    c.save();c.globalCompositeOperation='lighter';
+    c.save();c.translate(cx,cy);c.scale(1,ry/rx);
+    let g=c.createRadialGradient(0,0,0,0,0,rx);
+    g.addColorStop(0,'rgba(255,120,40,0.85)');g.addColorStop(0.5,'rgba(230,55,18,0.55)');g.addColorStop(1,'rgba(90,10,5,0)');
+    c.fillStyle=g;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore();
+    const r2=rx*0.55;c.save();c.translate(cx,cy);c.scale(1,ry/rx);
+    g=c.createRadialGradient(0,0,0,0,0,r2);
+    g.addColorStop(0,'rgba(255,252,210,1)');g.addColorStop(0.4,'rgba(255,220,100,0.95)');g.addColorStop(1,'rgba(255,90,20,0)');
+    c.fillStyle=g;c.fillRect(-r2,-r2,2*r2,2*r2);c.restore();
+    c.restore();
   }
   /** Entidad bajo el cursor; los relojes sólo se dibujan para ella. */
   hoverId:string|null=null;

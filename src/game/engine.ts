@@ -9,6 +9,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const USE_RANGE = 50;
 /** Zona donde un clic selecciona el objeto. La mina usa sólo su parte visible (sin el margen de la tira), no todo el sprite. */
 function clickBox(e: Entity): { x: number; y: number; w: number; h: number } {
+  // Cocina: sólo la silueta visible (≈64×110 px), para no tapar objetos vecinos.
+  if (e.asset === 'STONE_STOVE') return { x: e.x + e.w / 2 - 32, y: e.y + e.h - 110, w: 64, h: 110 };
   if (!e.asset.startsWith('MINE_')) return { x: e.x, y: e.y, w: e.w, h: e.h };
   const size: { height: number; baseInset?: number; topInset?: number } = ASSETS[e.asset as keyof typeof ASSETS];
   const top = e.y + (e.h - size.height) + (size.baseInset ?? 0) + (size.topInset ?? 0);
@@ -111,7 +113,7 @@ export class GameEngine {
     const cx=clamp(this.origin.x-this.camera.x/z,loX,hiX),cy=clamp(this.origin.y-this.camera.y/z,loY,hiY);
     this.camera.x=(this.origin.x-cx)*z;this.camera.y=(this.origin.y-cy)*z;
   }
-  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE'||e.asset==='COW').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
+  findNear():Entity|null {return sceneEntities(this.state).filter(e=>!e.movable||e.asset.startsWith('MINE_')||e.asset==='CARPENTRY'||e.asset==='FURNACE'||e.asset==='COW'||e.asset==='STONE_STOVE').find(e=>Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=50)??null;}
   goTo(e:Entity){this.target={x:e.x+e.w/2,y:e.y+e.h+38};}
   /** Clic o tecla 1–5: repetir el mismo ítem lo suelta (la Mano se mantiene). */
   select(item:Item|null){this.ghost=null;this.ghostItem=null;this.carried=null;toggleSelection(this.state,item);this.changed();}

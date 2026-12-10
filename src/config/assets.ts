@@ -13,7 +13,8 @@ export const ASSETS = {
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
-  STONE_STOVE: { url: null, width: 100, height: 90 },
+  // Cocina de piedra movible: 1024 px de PNG a escala 0,15. baseInset y anchorX medidos en el PNG (base 872 px, centro 517,5 px).
+  STONE_STOVE: { url: '/assets/cocina_lena.png', width: 153.6, height: 153.6, baseInset: 22.8, anchorX: 77.6 },
   // Escaleras (zona invisible): el arte está en el fondo de la habitación.
   STAIRS: { url: null, width: 90, height: 50 },
   // Fondos de la casa: 380 px de alto de contenido (el área jugable). topInset = margen transparente superior a escala.
