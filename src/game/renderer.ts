@@ -65,8 +65,17 @@ function drawSparkles(c:CanvasRenderingContext2D,e:Entity,time:number,x:number,y
 /** Temblor de las minas activas, como un martillo neumático: hasta 2 px en X e Y con ciclos rápidos e irregulares.
  * Solo afecta al dibujo, nunca a la caja, al hitbox ni al imán. */
 const MINE_SHAKE_PX = 2;
-const MINE_SHAKE_X_MS = 260;
-const MINE_SHAKE_Y_MS = 340;
+const MINE_SHAKE_X_MS = 420;
+const MINE_SHAKE_Y_MS = 540;
+/** Fracción del ciclo que dura cada golpe; el resto del ciclo la mina queda quieta. */
+const MINE_JOLT_WINDOW = 0.18;
+/** Golpe seco: arranca con toda la amplitud y vuelve a cero en pocas fracciones de segundo, sin movimiento suave. */
+function mineJolt(time:number,period:number,phase:number,amplitude:number){
+  const cycle=time/period+phase,p=cycle%1;
+  if(p>MINE_JOLT_WINDOW)return 0;
+  const sign=Math.floor(cycle)%2===0?1:-1;
+  return sign*Math.round(amplitude*(1-p/MINE_JOLT_WINDOW));
+}
 export function plotsInDrawOrder(entities: Entity[]): Entity[] {
   return entities.filter(e => e.id.startsWith('plot')).sort((a, b) => (a.y + a.h) - (b.y + b.h));
 }
@@ -190,8 +199,8 @@ export class Renderer {
       // Una mina activa (carrito dentro o lleno) tiembla con cada golpe; la inactiva queda en su posición exacta.
       // Cada mina tiene su propia fase y su propio ritmo (según su id), así no tiemblan todas al unísono.
       const mineSeed=sparkleSeed(e.id);const rateX=0.8+0.4*((mineSeed*7.31)%1),rateY=0.8+0.4*((mineSeed*3.77)%1);
-      const shakeX=cart==='idle'?0:Math.round(MINE_SHAKE_PX*Math.sin((time/(MINE_SHAKE_X_MS*rateX))*2*Math.PI+mineSeed*2*Math.PI*5));
-      const shakeY=cart==='idle'?0:Math.round(MINE_SHAKE_PX*Math.sin((time/(MINE_SHAKE_Y_MS*rateY))*2*Math.PI+mineSeed*2*Math.PI*3+1.3));
+      const shakeX=cart==='idle'?0:mineJolt(time,MINE_SHAKE_X_MS*rateX,mineSeed,MINE_SHAKE_PX);
+      const shakeY=cart==='idle'?0:mineJolt(time,MINE_SHAKE_Y_MS*rateY,mineSeed*3.7,MINE_SHAKE_PX);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2+shakeX,spriteTop+shakeY,size.width,size.height);}
       const top=spriteTop+(size.topInset??0)-14;
       if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.timer(c,e,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);

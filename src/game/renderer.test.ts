@@ -499,6 +499,12 @@ describe("balanceo de minas", () => {
     expect(a.y).toBe(b.y);
     expect(a.x).toBe(b.x);
   });
+  it("el temblor son golpes secos: la mina queda quieta la mayor parte del tiempo", () => {
+    const rest = mineDrawY("idle", 0);
+    const samples = Array.from({ length: 120 }, (_, i) => mineDrawY("working", i * 23));
+    const still = samples.filter((s) => s.x === rest.x && s.y === rest.y).length;
+    expect(still).toBeGreaterThan(samples.length * 0.5);
+  });
   it("una mina activa tiembla con golpes de hasta 2 px en X e Y", () => {
     const rest = mineDrawY("idle", 0);
     const samples = Array.from({ length: 40 }, (_, i) => mineDrawY("working", i * 37));
