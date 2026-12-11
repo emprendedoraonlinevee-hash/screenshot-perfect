@@ -85,3 +85,14 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 - Cada instancia de carpintería u horno guarda su propio `stationJob` y `stationAt`; el combustible y el tiempo de encendido también pertenecen a cada horno. El renderizador consulta esos campos de la entidad concreta para limitar animación, fuego y temporizadores a esa estación.
 - `updateTime` completa los trabajos por entidad y añade cada resultado al inventario. Los guardados antiguos con temporizadores globales migran su trabajo a una estación del tipo correspondiente.
+
+## Árboles frutales (manzano, banano y coco)
+
+- Se compran a Luis como objetos colocables (`apple_tree`, `banana_tree`, `coconut_tree`) y se colocan directamente en el suelo, como el árbol T1. No usan macetas ni semillas.
+- Su sprite se recorta a su caja opaca (`FRUIT_TREE_FRAMES`). La base del tronco es la fila inferior de esa caja y queda sobre la línea del suelo (`y + h`). Todos se dibujan con la altura de `FRUIT_TREE_DRAW_HEIGHT` (140 px, igual que el T1), con escala propia por árbol (`FRUIT_TREE_SCALE`).
+- Banano y coco: fase 1 brote, fase 2 vacío y fase 3 con frutos. Maduran 5 minutos después de colocarse. El manzano usa un único sprite y tiene frutos desde que se coloca.
+- Cada cosecha da 2 frutos (manzanas, bananas o cocos) y cuesta 2 de energía. Tras cosechar, el árbol vuelve a la fase vacía y reinicia el temporizador de 5 minutos.
+- Solo se cosecha con Hacha (`axe` o `iron_axe`). Si aún no hay frutos, el mensaje indica cuánto falta.
+- A la quinta cosecha el árbol se pudre y desaparece (`removed`).
+- Los frutos (`apple`, `banana`, `coconut`) son ítems de inventario. Sin semillas en la tienda de Marta.
+- Los árboles no usan imán: se colocan donde el jugador indica, con la misma validación `canPlace` que el resto de objetos.

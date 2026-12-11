@@ -1,6 +1,6 @@
 import { footprintWidth, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'HOUSE_UPPER_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
-export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'potato' | 'potato_seed' | 'grape' | 'grape_seed' | 'sugar_cane' | 'sugar_cane_seed' | 'pepper' | 'pepper_seed' | 'sunflower_seed' | 'olive_seed' | 'cacao_seed' | 'coffee_seed' | 'sunflower' | 'olive' | 'cacao' | 'coffee' | 'metal_screw' | 'wooden_pot' | 'plank' | 'ingot';
+export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'potato' | 'potato_seed' | 'grape' | 'grape_seed' | 'sugar_cane' | 'sugar_cane_seed' | 'pepper' | 'pepper_seed' | 'sunflower_seed' | 'olive_seed' | 'cacao_seed' | 'coffee_seed' | 'sunflower' | 'olive' | 'cacao' | 'coffee' | 'metal_screw' | 'wooden_pot' | 'plank' | 'ingot' | 'apple_tree' | 'banana_tree' | 'coconut_tree' | 'apple' | 'banana' | 'coconut';
 export type Crop = 'strawberry' | 'wheat' | 'corn' | 'carrot' | 'lettuce' | 'tomato' | 'blueberry' | 'pumpkin' | 'potato' | 'grape' | 'sugar_cane' | 'pepper';
 export type MiniTreeType = 'sunflower' | 'olive' | 'cacao' | 'coffee';
 export const SEED_CROPS: Partial<Record<Item, Crop>> = {
@@ -34,7 +34,7 @@ export const ITEMS: Record<Item, { name: string; icon: string; tool?: boolean; p
   cacao: { name: 'Cacao', icon: '🍫' },
   coffee: { name: 'Café', icon: '☕' },
   metal_screw: { name: 'Tornillo de Metal', icon: '🔩' },
-  wooden_pot: { name: 'Maceta de Madera', icon: '🪴', asset: 'WOODEN_POT' },
+  wooden_pot: { name: 'Maceta de Madera', icon: '🪴', asset: 'WOODEN_POT' }, apple_tree: { name: 'Manzano', icon: '🌳', price: 80 }, banana_tree: { name: 'Bananero', icon: '🌴', price: 90 }, coconut_tree: { name: 'Cocotero', icon: '🌴', price: 100 }, apple: { name: 'Manzana', icon: '🍎' }, banana: { name: 'Banana', icon: '🍌' }, coconut: { name: 'Coco', icon: '🥥' },
 };
 export type AvatarGender = 'boy' | 'girl';
 export type OutfitStyle = 'overalls' | 'dress';
@@ -52,7 +52,7 @@ export const DEFAULT_AVATAR: Avatar = {
   gender: 'boy', skinColor: 'default', outfitStyle: 'overalls', outfitColor: '#d88b3b',
   hairStyle: 'short', hairColor: '#55382b',
 };
-export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; miniTree?: MiniTreeType; miniTreeMatureAt?: number; miniTreeReadyAt?: number; miniTreeHarvestCount?: number; miniTreeHarvestedAt?: number; stationJob?: Item; stationAt?: number; furnaceUntil?: number; furnaceWood?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; fruitTree?: FruitTreeType; fruitTreeMatureAt?: number; fruitTreeReadyAt?: number; fruitTreeHarvestCount?: number; miniTree?: MiniTreeType; miniTreeMatureAt?: number; miniTreeReadyAt?: number; miniTreeHarvestCount?: number; miniTreeHarvestedAt?: number; stationJob?: Item; stationAt?: number; furnaceUntil?: number; furnaceWood?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
 /** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
@@ -60,6 +60,49 @@ export interface Order extends OrderTemplate { id: number }
 export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; stovePos?: { x: number; y: number }; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: Item; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
 interface LegacyStationState { carpentryAt?: number; carpentryJob?: Item; furnaceUntil?: number; furnaceAt?: number; furnaceJob?: Item; furnaceWood?: number }
 export const TREE_REGROW_MS = 300000;
+
+// ---------- Árboles frutales: se colocan en el suelo, dan frutos cada 5 min y se cosechan con el Hacha ----------
+export type FruitTreeType = 'apple' | 'banana' | 'coconut';
+export const FRUIT_TREE_BY_ASSET: Partial<Record<AssetKey, FruitTreeType>> = { APPLE_TREE: 'apple', BANANA_TREE: 'banana', COCONUT_TREE: 'coconut' };
+export const FRUIT_TREE_FRUIT: Record<FruitTreeType, Item> = { apple: 'apple', banana: 'banana', coconut: 'coconut' };
+export const FRUIT_TREE_GROW_MS = 300000;
+export const FRUIT_TREE_PRODUCTION_MS = 300000;
+export const FRUIT_TREE_FRUIT_COUNT = 2;
+export const FRUIT_TREE_MAX_HARVESTS = 5;
+/** Fase visual: 0 brote sin madurar, 1 vacío (esperando frutos), 2 con frutos listos. */
+export function fruitTreeStage(e: Entity, s: GameState): 0 | 1 | 2 {
+  if (!e.fruitTree) return 0;
+  if (s.clock < (e.fruitTreeMatureAt ?? Infinity)) return 0;
+  return s.clock >= (e.fruitTreeReadyAt ?? Infinity) ? 2 : 1;
+}
+/** Se llama al colocar el árbol. El manzano ya viene con frutos; el banano y el coco maduran en 5 min. */
+export function initFruitTree(e: Entity, s: GameState): void {
+  const type = FRUIT_TREE_BY_ASSET[e.asset];
+  if (!type) return;
+  e.fruitTree = type;
+  e.fruitTreeMatureAt = s.clock + (type === 'apple' ? 0 : FRUIT_TREE_GROW_MS);
+  e.fruitTreeReadyAt = e.fruitTreeMatureAt;
+  e.fruitTreeHarvestCount = 0;
+}
+function harvestFruitTree(s: GameState, e: Entity): string {
+  if (!e.fruitTree) return 'Este árbol todavía no está listo.';
+  const fruit = FRUIT_TREE_FRUIT[e.fruitTree];
+  const name = ITEMS[fruit].name.toLowerCase();
+  if (fruitTreeStage(e, s) !== 2) {
+    const until = s.clock < (e.fruitTreeMatureAt ?? 0) ? (e.fruitTreeMatureAt ?? s.clock) : (e.fruitTreeReadyAt ?? s.clock);
+    return `Aún no tiene frutos. Listo en ${formatTime(until - s.clock)}.`;
+  }
+  if (s.energy < 2) return 'Necesitas energía. Visita la fuente.';
+  s.energy -= 2;
+  addItem(s, fruit, FRUIT_TREE_FRUIT_COUNT);
+  e.fruitTreeHarvestCount = (e.fruitTreeHarvestCount ?? 0) + 1;
+  if (e.fruitTreeHarvestCount >= FRUIT_TREE_MAX_HARVESTS) {
+    e.removed = true;
+    return `¡Has cosechado ${FRUIT_TREE_FRUIT_COUNT} ${name}! El árbol se pudrió y desapareció.`;
+  }
+  e.fruitTreeReadyAt = s.clock + FRUIT_TREE_PRODUCTION_MS;
+  return `¡Has cosechado ${FRUIT_TREE_FRUIT_COUNT} ${name}! Producirá más en ${formatTime(FRUIT_TREE_PRODUCTION_MS)}.`;
+}
 export const ORDER_CAP = 3;
 export const ORDER_RESTOCK_MS = 10000;
 export const ORDER_CATALOG: OrderTemplate[] = [
@@ -337,6 +380,7 @@ export function action(s: GameState, e: Entity): string {
     }
     return 'La maceta está vacía. Equipa una semilla de mini árbol.';
   }
+  if(FRUIT_TREE_BY_ASSET[e.asset]&&(tool==='axe'||tool==='iron_axe')) return harvestFruitTree(s,e);
   if(e.asset==='TREE'&&(tool==='axe'||tool==='iron_axe')) {
     const need=tool==='iron_axe'?2:3;
     if(e.stumpUntil!==undefined)return `Tocón: volverá a crecer en ${formatTime(e.stumpUntil-s.clock)}.`;
@@ -428,7 +472,7 @@ export function addFurnaceWood(s: GameState, furnace: Entity): string {
 }
 export function startIngot(s: GameState, furnace: Entity): boolean { return startStationJob(s, furnace, 'ingot'); }
 export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
-export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',coal_kit:'MINE_T2',gold_kit:'MINE_T3',void_kit:'MINE_T4',furnace:'FURNACE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG',wooden_pot:'WOODEN_POT'};
+export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',coal_kit:'MINE_T2',gold_kit:'MINE_T3',void_kit:'MINE_T4',furnace:'FURNACE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG',wooden_pot:'WOODEN_POT',apple_tree:'APPLE_TREE',banana_tree:'BANANA_TREE',coconut_tree:'COCONUT_TREE'};
 // ---------- Minas T1–T4: activación, espera y recogida ----------
 /** idle: inactiva, carrito fuera y vacío · working: trabajando, carrito dentro · full: lista, carrito lleno fuera. */
 export type MineCart = 'idle' | 'working' | 'full';

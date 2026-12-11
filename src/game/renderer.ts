@@ -1,5 +1,5 @@
-import { ASSETS, CARPENTRY_BACK_EDGE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
-import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
+import { ASSETS, CARPENTRY_BACK_EDGE, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_DRAW_SCALE, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, fruitTreeStage, FRUIT_TREE_BY_ASSET, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
@@ -159,6 +159,12 @@ export class Renderer {
       const top=spriteTop+(size.topInset??0)-14;
       if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.timer(c,e,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
       c.restore();return;
+    }else if(FRUIT_TREE_BY_ASSET[e.asset]){
+      // Árbol frutal: se dibuja solo su contenido opaco, con la base del tronco sobre la línea del suelo (y+h), como el T1.
+      const key=e.asset as keyof typeof FRUIT_TREE_FRAMES;const frames=FRUIT_TREE_FRAMES[key];
+      const stage=e.fruitTree?fruitTreeStage(e,s):0;const frame=frames[frames.length===1?0:stage]??frames[0];
+      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-dh,dw,dh);}
+      if(e.fruitTree&&stage<2)this.timer(c,e,formatTime(((stage===0?e.fruitTreeMatureAt:e.fruitTreeReadyAt)??s.clock)-s.clock),x+w/2,y-8,'#fff3d6');
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
       const stumped=e.stumpUntil!==undefined;const sprite=stumped?this.images.get('TREE_STUMP'):image;const size=stumped?ASSETS.TREE_STUMP:ASSETS.TREE;

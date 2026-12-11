@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
+import { initFruitTree, type Entity } from "./model";
 
 function createContext() {
   const context = {
@@ -419,5 +420,22 @@ describe("plot art size", () => {
     expect(a.h).toBeCloseTo(56 * PLOT_DRAW_SCALE, 5);
     expect(a.x + a.w / 2).toBeCloseTo(100 + 28, 5);
     expect(a.y + a.h / 2).toBeCloseTo(200 + 28, 5);
+  });
+});
+
+describe("árboles frutales: fase dibujada", () => {
+  it("dibuja la fase con frutos del banano con la base sobre el suelo", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1344, naturalHeight: 756 } as HTMLImageElement;
+    renderer.images.set("BANANA_TREE", sheet);
+    const state = initialState(0);
+    const tree: Entity = { id: "banana-1", asset: "BANANA_TREE", label: "Bananero", x: 200, y: 300, w: 116, h: 140, fw: 90, fh: 24, solid: true, movable: false };
+    initFruitTree(tree, state);
+    state.clock = tree.fruitTreeMatureAt ?? 0;
+    const context = createContext();
+    renderer.drawEntity(context, tree, state, 0);
+    const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
+    expect(call).toBeDefined();
+    expect(call?.slice(1, 5)).toEqual([904, 136, 404, 485]);
   });
 });

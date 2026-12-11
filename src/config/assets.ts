@@ -1,3 +1,21 @@
+// Árboles frutales: caja opaca (x0,y0,x1,y1) de cada fase en su PNG. La fila inferior de la caja es la base del tronco.
+type FruitTreeFrame = readonly [number, number, number, number];
+export type FruitTreeAsset = 'APPLE_TREE' | 'BANANA_TREE' | 'COCONUT_TREE';
+export const FRUIT_TREE_DRAW_HEIGHT = 140; // misma altura de dibujo que el árbol T1
+export const FRUIT_TREE_FRAMES: Record<FruitTreeAsset, readonly FruitTreeFrame[]> = {
+  APPLE_TREE: [[24, 117, 840, 1032]],
+  BANANA_TREE: [[36, 136, 440, 621], [472, 135, 876, 621], [904, 136, 1308, 621]],
+  COCONUT_TREE: [[39, 128, 443, 628], [470, 128, 874, 628], [901, 128, 1306, 628]],
+};
+const fruitMature = (key: FruitTreeAsset): FruitTreeFrame => FRUIT_TREE_FRAMES[key][FRUIT_TREE_FRAMES[key].length - 1]!;
+// Escala por árbol: su fase madura mide FRUIT_TREE_DRAW_HEIGHT píxeles de alto.
+export const FRUIT_TREE_SCALE: Record<FruitTreeAsset, number> = {
+  APPLE_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('APPLE_TREE')[3] - fruitMature('APPLE_TREE')[1]),
+  BANANA_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('BANANA_TREE')[3] - fruitMature('BANANA_TREE')[1]),
+  COCONUT_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
+};
+const fruitWidth = (key: FruitTreeAsset) => (fruitMature(key)[2] - fruitMature(key)[0]) * FRUIT_TREE_SCALE[key];
+
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
@@ -18,6 +36,9 @@ export const ASSETS = {
   CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
   CULTIVOS_3: { url: '/assets/cultivos/cultivos_sheet_3.png', width: 1024 / 3, height: 256 },
   MINI_TREES: { url: '/assets/cultivos/arboles_mini_sheet.png', width: 1024 / 3, height: 256 },
+  APPLE_TREE: { url: '/assets/cultivos/arbol_manzana.png', width: fruitWidth('APPLE_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
+  BANANA_TREE: { url: '/assets/cultivos/arbol_banano_sheet.png', width: fruitWidth('BANANA_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
+  COCONUT_TREE: { url: '/assets/cultivos/arbol_coco_sheet.png', width: fruitWidth('COCONUT_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },

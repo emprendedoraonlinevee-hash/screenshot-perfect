@@ -1,5 +1,5 @@
 import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
-import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, MINI_TREE_SEEDS, miniTreeStage, SEED_CROPS, type AvatarFrame, type Item, magneticPotSnap, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
+import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, FRUIT_TREE_BY_ASSET, initFruitTree, MINI_TREE_SEEDS, miniTreeStage, SEED_CROPS, type AvatarFrame, type Item, magneticPotSnap, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
 const VIEW_CENTER = { x: 550, y: 440 };
@@ -40,7 +40,7 @@ function clickBox(e: Entity): { x: number; y: number; w: number; h: number } {
 }
 /** Si el clic cae sobre varios objetos, la herramienta elige el que puede usar. */
 function toolApplies(item: Item | null, e: Entity): boolean {
-  if (item === 'axe' || item === 'iron_axe') return e.asset === 'TREE';
+  if (item === 'axe' || item === 'iron_axe') return e.asset === 'TREE' || !!FRUIT_TREE_BY_ASSET[e.asset];
   if (item === 'pickaxe') return e.asset.startsWith('MINE_');
   if (item === 'wood') return e.id === 'stove';
   if(item&&MINI_TREE_SEEDS[item])return e.asset==='WOODEN_POT'||e.id.startsWith('plot');
@@ -146,11 +146,11 @@ export class GameEngine {
   private near(e:Entity){return Math.hypot(e.x+e.w/2-this.state.player.x,e.y+e.h-this.state.player.y)<=USE_RANGE;}
   performAction(e:Entity):string {
     const s=this.state,item=s.selected,toolCol=item?TOOL_COLUMNS[item]:undefined;
-    const before={hits:e.hits,watered:e.watered,crop:e.crop,miniTree:e.miniTree,miningLevel:s.miningLevel,cart:e.cart};
+    const before={hits:e.hits,watered:e.watered,crop:e.crop,miniTree:e.miniTree,fruitHarvests:e.fruitTreeHarvestCount,miningLevel:s.miningLevel,cart:e.cart};
     const result=action(s,e);
     const planted=(!!(item&&SEED_CROPS[item])&&e.crop!==before.crop)||(!!(item&&MINI_TREE_SEEDS[item])&&e.miniTree!==before.miniTree);
     const validToolAction=
-      (toolCol===1&&e.hits!==before.hits)||
+      (toolCol===1&&(e.hits!==before.hits||e.fruitTreeHarvestCount!==before.fruitHarvests))||
       (toolCol===2&&(s.miningLevel!==before.miningLevel||e.cart!==before.cart))||
       (toolCol===3&&e.watered!==before.watered)||
       (toolCol===4&&e.crop!==before.crop);
@@ -169,7 +169,7 @@ export class GameEngine {
     }
   }
   click(x:number,y:number){const s=this.state;if(!s.avatar)return;
-    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,test.asset==='WOODEN_POT'?magneticPotSnap(test,s.entities):magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried){Object.assign(this.carried,{x:test.x,y:test.y});if(this.carried.id==='stove')s.stovePos={x:test.x,y:test.y};}else if(this.ghostItem&&consume(s,this.ghostItem)){s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
+    if(this.ghost){const test={...this.ghost,x:x-this.ghost.w/2,y:y-this.ghost.h};Object.assign(test,test.asset==='WOODEN_POT'?magneticPotSnap(test,s.entities):magneticSnap(test,s.entities));if(!canPlace(s,test)){note(s,'La base debe estar dentro de la isla y no chocar con otro objeto.');this.changed();return;}if(this.carried){Object.assign(this.carried,{x:test.x,y:test.y});if(this.carried.id==='stove')s.stovePos={x:test.x,y:test.y};}else if(this.ghostItem&&consume(s,this.ghostItem)){initFruitTree(test,s);s.entities.push(test);}this.ghost=null;this.ghostItem=null;this.carried=null;advanceAfterPlacement(s);note(s,'Objeto colocado en tu Speck.');this.changed();return;}
     const item=s.selected;const asset=item?PLACEABLE[item]:null;
     if(asset&&s.scene==='SPECK_EXTERIOR'){const a=ASSETS[asset];const e=entity(`${item}-${s.clock}`,asset,ITEMS[item!].name,x-a.width/2,y-a.height,a.width,a.height,footprintWidth(asset),24,true);this.ghost=e;this.ghostItem=item as keyof typeof PLACEABLE;this.changed();return;}
     const under=sceneEntities(s).filter(e=>{const b=clickBox(e);return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;}).sort((a,b)=>Math.abs(y-(a.y+a.h))-Math.abs(y-(b.y+b.h)));
