@@ -52,12 +52,13 @@ export const DEFAULT_AVATAR: Avatar = {
   gender: 'boy', skinColor: 'default', outfitStyle: 'overalls', outfitColor: '#d88b3b',
   hairStyle: 'short', hairColor: '#55382b',
 };
-export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; miniTree?: MiniTreeType; miniTreeReadyAt?: number; miniTreeHarvestedAt?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; miniTree?: MiniTreeType; miniTreeReadyAt?: number; miniTreeHarvestedAt?: number; stationJob?: Item; stationAt?: number; furnaceUntil?: number; furnaceWood?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
 /** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
 export interface Order extends OrderTemplate { id: number }
-export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; stovePos?: { x: number; y: number }; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: Item; carpentryAt: number; carpentryJob: Item; furnaceUntil: number; furnaceAt: number; furnaceJob: Item; furnaceWood: number; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
+export interface GameState { version: 1; avatar: Avatar | null; name: string; scene: Scene; player: { x: number; y: number }; entities: Entity[]; stovePos?: { x: number; y: number }; inventory: Partial<Record<Item, number>>; hotbar: (Item | null)[]; selected: Item | null; quest: number; accepted: boolean; gold: number; xp: number; energy: number; water: number; planted: number; watered: number; harvested: number; stoveWood: number; fireUntil: number; cookAt: number; millAt: number; millRecipe: Item; miningLevel: number; bank: number; orders: number; board: Order[]; boardTimers: number[]; boardSeq: number; remotePlayers: RemotePlayer[]; clock: number; log: string[] }
+interface LegacyStationState { carpentryAt?: number; carpentryJob?: Item; furnaceUntil?: number; furnaceAt?: number; furnaceJob?: Item; furnaceWood?: number }
 export const TREE_REGROW_MS = 300000;
 export const ORDER_CAP = 3;
 export const ORDER_RESTOCK_MS = 10000;
@@ -74,7 +75,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Rita', text: 'Para el horno nuevo del pueblo: 1 acero.', items: [['steel', 1]], gold: 260, xp: 80 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 56, 56, 56, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', carpentryAt: 0, carpentryJob: 'plank', furnaceUntil: 0, furnaceAt: 0, furnaceJob: 'ingot', furnaceWood: 0, miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 56, 56, 56, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 // Posición inicial de la cocina en la casa: base sobre el suelo de madera (y=590), a la izquierda del centro.
 export const STOVE_HOME = { x: 343, y: 436 };
@@ -240,8 +241,11 @@ export function updateTime(s: GameState, now: number) {
     if(!e.milkDone && now>=(e.fedUntil??0)-COW_REST_MS) { e.milkDone=true; if((e.milk??0)<COW_MILK_MAX) e.milk=(e.milk??0)+1; }
     if(now>=(e.fedUntil??0)) { delete e.fedUntil; delete e.milkDone; }
   }
-  if(s.furnaceAt>0&&now>=s.furnaceAt){s.furnaceAt=0;addItem(s,s.furnaceJob,1);note(s,`¡${ITEMS[s.furnaceJob].name} lista! Ya está en tu mochila.`);}
-  if(s.carpentryAt>0&&now>=s.carpentryAt){s.carpentryAt=0;addItem(s,s.carpentryJob,1);note(s,`¡${ITEMS[s.carpentryJob].name} lista! Ya está en tu mochila.`);}
+  for(const e of s.entities) if(e.stationAt!==undefined&&now>=e.stationAt) {
+    const job=e.stationJob;
+    delete e.stationAt;delete e.stationJob;
+    if(job){addItem(s,job,1);note(s,`¡${ITEMS[job].name} lista! Ya está en tu mochila.`);}
+  }
   for(const e of s.entities) if(e.asset.startsWith('MINE_')) updateCart(e,now);
   for(const e of s.entities) if(e.asset==='CHICKEN_COOP' && (e.chickens??0)>0 && (e.fedUntil??0)>0) {
     const end=Math.min(now,e.fedUntil??0); const at=e.eggAt??(now+300000);
@@ -321,7 +325,7 @@ export function action(s: GameState, e: Entity): string {
     if(e.hits>=need){e.hits=0;e.stumpUntil=s.clock+TREE_REGROW_MS;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}
     return `Golpe ${e.hits}/${need}`;
   }
-  if(e.asset==='FURNACE'&&tool==='wood') return addFurnaceWood(s);
+  if(e.asset==='FURNACE'&&tool==='wood') return addFurnaceWood(s,e);
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
   if(e.asset.startsWith('MINE_')) return mineAction(s,e);
   if(e.asset==='CHICKEN_COOP') {if(tool==='chicken'){if((e.chickens??0)>=2)return 'El gallinero tiene capacidad para 2 pollitos.';if(consume(s,'chicken')){e.chickens=(e.chickens??0)+1;e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return '¡Un pollito se ha instalado en el techo!';}}if(tool==='chicken_food'&&consume(s,'chicken_food')){e.fedUntil=s.clock+3600000;e.eggAt=s.clock+300000;return 'Gallinas alimentadas durante 60:00.';}if((e.eggs??0)>0){addItem(s,'egg',e.eggs??0);e.eggs=0;return '¡Huevos recogidos!';}return (e.fedUntil??0)<s.clock?'Necesitan comida de animales.':'Un huevo por pollito cada 05:00.';}
@@ -372,31 +376,37 @@ export const STATION_RECIPES: StationRecipe[] = [
   { id: 'gold_ingot', station: 'furnace', inputs: [['gold_ore', 3], ['coal', 1]], ms: 240000, needsFire: true },
   { id: 'steel', station: 'furnace', inputs: [['ingot', 2], ['coal', 2]], ms: 300000, needsFire: true },
 ];
-export function startStationJob(s: GameState, id: Item): boolean {
+export function startStationJob(s: GameState, station: Entity, id: Item): boolean {
   const r = STATION_RECIPES.find(x => x.id === id);
   if (!r) return false;
-  const busy = r.station === 'carpentry' ? s.carpentryAt : s.furnaceAt;
-  if (busy > 0 || (r.needsFire && s.furnaceUntil <= s.clock)) return false;
+  const asset = r.station === 'carpentry' ? 'CARPENTRY' : 'FURNACE';
+  if (station.asset !== asset) return false;
+  const instance = s.entities.find(e => e.id === station.id && e.asset === asset);
+  if (!instance) return false;
+  if (instance.stationAt !== undefined && instance.stationAt > s.clock) return false;
+  if (r.needsFire && (instance.furnaceUntil ?? 0) <= s.clock) return false;
   if (r.inputs.some(([item, n]) => count(s, item) < n)) return false;
   for (const [item, n] of r.inputs) consume(s, item, n);
-  if (r.station === 'carpentry') { s.carpentryJob = r.id; s.carpentryAt = s.clock + r.ms; }
-  else { s.furnaceJob = r.id; s.furnaceAt = s.clock + r.ms; }
+  instance.stationJob = r.id;
+  instance.stationAt = s.clock + r.ms;
   return true;
 }
-export function startCarpentry(s: GameState): boolean { return startStationJob(s, 'plank'); }
+export function startCarpentry(s: GameState, station: Entity): boolean { return startStationJob(s, station, 'plank'); }
 /** Horno de fundición: 2 maderas lo encienden 5 minutos (igual que la cocina de piedra). */
 export const FURNACE_MS = 300000;
 /** Lingote de metal: 5 de metal en 3 minutos, sólo con el horno encendido. */
 export const INGOT_MS = 180000;
 /** Arrastrar madera al horno (igual que la cocina): 2 maderas lo encienden 5 minutos. */
-export function addFurnaceWood(s: GameState): string {
-  if (s.furnaceUntil > s.clock) return 'El horno ya está encendido.';
+export function addFurnaceWood(s: GameState, furnace: Entity): string {
+  const instance = s.entities.find(e => e.id === furnace.id && e.asset === 'FURNACE');
+  if (!instance) return 'No se encontró este horno.';
+  if ((instance.furnaceUntil ?? 0) > s.clock) return 'El horno ya está encendido.';
   if (!consume(s, 'wood')) return 'No tienes madera.';
-  s.furnaceWood++;
-  if (s.furnaceWood >= 2) { s.furnaceWood = 0; s.furnaceUntil = s.clock + FURNACE_MS; return '¡Horno encendido durante 5 minutos!'; }
+  instance.furnaceWood = (instance.furnaceWood ?? 0) + 1;
+  if (instance.furnaceWood >= 2) { instance.furnaceWood = 0; instance.furnaceUntil = s.clock + FURNACE_MS; return '¡Horno encendido durante 5 minutos!'; }
   return 'Madera en el horno: 1/2.';
 }
-export function startIngot(s: GameState): boolean { return startStationJob(s, 'ingot'); }
+export function startIngot(s: GameState, furnace: Entity): boolean { return startStationJob(s, furnace, 'ingot'); }
 export function buy(s: GameState,item: Item,n=1):boolean {const price=(ITEMS[item].price??0)*n;if(s.gold<price||price<=0)return false;s.gold-=price;addItem(s,item,n);return true;}
 export const PLACEABLE: Partial<Record<Item, AssetKey>>={mine_kit:'MINE_T1',coal_kit:'MINE_T2',gold_kit:'MINE_T3',void_kit:'MINE_T4',furnace:'FURNACE',carpentry:'CARPENTRY',coop:'CHICKEN_COOP',cow:'COW',pig:'PIG',wooden_pot:'WOODEN_POT'};
 // ---------- Minas T1–T4: activación, espera y recogida ----------
@@ -469,7 +479,7 @@ export function useFountain(s: GameState, now: number) {
 /** Normaliza un guardado (p. ej. de versiones anteriores) con los campos nuevos. */
 export function normalizeState(raw: unknown, now = Date.now()): GameState | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Partial<GameState>;
+  const r = raw as Partial<GameState> & LegacyStationState;
   if (r.version !== 1 || !Array.isArray(r.entities)) return null;
   const s = { ...initialState(now), ...r, selected: null, remotePlayers: [], clock: now } as GameState;
   s.avatar = normalizeAvatar(r.avatar);
@@ -477,11 +487,32 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   s.board = Array.isArray(s.board) ? s.board : [];
   s.boardTimers = Array.isArray(s.boardTimers) ? s.boardTimers : [];
   s.boardSeq = typeof s.boardSeq === 'number' ? s.boardSeq : 0;
+  for (const e of s.entities) if ((e.asset as string) === 'FORGE') e.asset = 'FURNACE';
+  const legacy = s as GameState & LegacyStationState;
+  const legacyCarpentryAt = legacy.carpentryAt, legacyFurnaceAt = legacy.furnaceAt;
+  const legacyCarpentry = s.entities.find(e => e.asset === 'CARPENTRY');
+  if (legacyCarpentry && legacyCarpentry.stationAt === undefined && legacyCarpentryAt !== undefined && legacyCarpentryAt > 0) {
+    legacyCarpentry.stationAt = legacyCarpentryAt;
+    if (legacy.carpentryJob) legacyCarpentry.stationJob = legacy.carpentryJob;
+  }
+  const legacyFurnace = s.entities.find(e => e.asset === 'FURNACE');
+  if (legacyFurnace) {
+    if (legacyFurnace.stationAt === undefined && legacyFurnaceAt !== undefined && legacyFurnaceAt > 0) {
+      legacyFurnace.stationAt = legacyFurnaceAt;
+      if (legacy.furnaceJob) legacyFurnace.stationJob = legacy.furnaceJob;
+    }
+    if (legacyFurnace.furnaceUntil === undefined && legacy.furnaceUntil !== undefined) legacyFurnace.furnaceUntil = legacy.furnaceUntil;
+    if (legacyFurnace.furnaceWood === undefined && legacy.furnaceWood !== undefined) legacyFurnace.furnaceWood = legacy.furnaceWood;
+  }
+  delete legacy.carpentryAt;
+  delete legacy.carpentryJob;
+  delete legacy.furnaceUntil;
+  delete legacy.furnaceAt;
+  delete legacy.furnaceJob;
+  delete legacy.furnaceWood;
   if (s.quest >= 13 && s.board.length === 0 && s.boardTimers.length === 0) startBoard(s, now);
   // Minas guardadas con la caja antigua: se ajusta a la caja actual de su tira.
   for (const e of s.entities) if (e.asset.startsWith('MINE_')) { e.fw = footprintWidth(e.asset); e.fh = 24; }
-  // Guardados anteriores: el horno se llamaba forge / FORGE.
-  for (const e of s.entities) if ((e.asset as string) === 'FORGE') e.asset = 'FURNACE';
   const inv = s.inventory as Record<string, number | undefined>;
   if (inv['forge']) { inv['furnace'] = (inv['furnace'] ?? 0) + inv['forge']; delete inv['forge']; }
   s.hotbar = s.hotbar.map(i => ((i as string) === 'forge' ? 'furnace' : i)) as GameState['hotbar'];

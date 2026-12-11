@@ -194,7 +194,7 @@ export class Renderer {
     }else if(e.asset==='CARPENTRY'){
       // Tira de 4 estados: reposo (0) y 3 movimientos (1–3) sólo mientras se fabrica. Mismo tamaño fijo en todos los fotogramas.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??4;
-      const working=s.carpentryAt>s.clock;const state=working?1+(Math.floor(time/300)%(frames-1)):0;
+      const working=e.stationAt!==undefined&&e.stationAt>s.clock;const state=working?1+(Math.floor(time/300)%(frames-1)):0;
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
         // Por debajo del sprite: las herramientas que pasan por el borde siguen por encima.
@@ -218,13 +218,13 @@ export class Renderer {
     }else if(e.asset==='FURNACE'){
       // Horno de 2 estados: puerta cerrada mientras arde (fotograma 1) o abierta apagado (fotograma 2). Anclado en la base, tamaño fijo.
       const size:{width:number;height:number;frames?:number;baseInset?:number;anchorX?:number}=ASSETS[e.asset];const frames=size.frames??2;
-      const lit=s.furnaceUntil>s.clock;const state=lit?0:1;
+      const furnaceUntil=e.furnaceUntil??0,stationAt=e.stationAt??0;const lit=furnaceUntil>s.clock;const state=lit?0:1;
       const baseY=y+h;const spriteTop=baseY-size.height+(size.baseInset??0);const ox=x+w/2-(size.anchorX??size.width/2);
       if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;const k=size.width/fw;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
         c.drawImage(image,state*fw,0,fw,fh,ox,spriteTop,size.width,size.height);
-        if(lit){const elapsed=s.clock-(s.furnaceUntil-300000),remaining=s.furnaceUntil-s.clock;this.furnaceSmoke(c,ox,spriteTop,k,time);this.furnaceLight(c,ox,spriteTop,k,time,Math.min(1,elapsed/600,remaining/600));}
-        if(lit)this.timer(c,e,formatTime(s.furnaceUntil-s.clock),ox+317*k,spriteTop+51*k-14,C.cream);
-        if(s.furnaceAt>s.clock)this.timer(c,e,`🪙 ${formatTime(s.furnaceAt-s.clock)}`,ox+317*k,spriteTop+51*k-40,C.cream);}
+        if(lit){const elapsed=s.clock-(furnaceUntil-300000),remaining=furnaceUntil-s.clock;this.furnaceSmoke(c,ox,spriteTop,k,time);this.furnaceLight(c,ox,spriteTop,k,time,Math.min(1,elapsed/600,remaining/600));}
+        if(lit)this.timer(c,e,formatTime(furnaceUntil-s.clock),ox+317*k,spriteTop+51*k-14,C.cream);
+        if(stationAt>s.clock)this.timer(c,e,`🪙 ${formatTime(stationAt-s.clock)}`,ox+317*k,spriteTop+51*k-40,C.cream);}
       c.restore();return;
     }else if(image&&!e.id.startsWith('plot')){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);

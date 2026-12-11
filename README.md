@@ -79,3 +79,8 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - La maceta es colocable y movible en el Speck. Su imán alinea exclusivamente macetas entre sí mediante `magneticPotSnap`; no modifica `magneticSnap` ni las reglas blindadas de parcelas.
 - `public/assets/cultivos/arboles_mini_sheet.png` contiene las filas de girasol, olivo, cacao y café, cada una con las fases de brote, crecimiento y fruto. `MINI_TREE_FRAMES` recorta los sprites y `MINI_TREE_BASE_Y` ancla cada fase al centro de la superficie de tierra de la maceta.
 - Cada mini árbol tarda 5 minutos en dar fruto. Se puede plantar una sola semilla por maceta; al madurar, se cosecha con E o clic y el mismo árbol vuelve a producir tras otros 5 minutos.
+
+## Estaciones de crafteo
+
+- Cada instancia de carpintería u horno guarda su propio `stationJob` y `stationAt`; el combustible y el tiempo de encendido también pertenecen a cada horno. El renderizador consulta esos campos de la entidad concreta para limitar animación, fuego y temporizadores a esa estación.
+- `updateTime` completa los trabajos por entidad y añade cada resultado al inventario. Los guardados antiguos con temporizadores globales migran su trabajo a una estación del tipo correspondiente.

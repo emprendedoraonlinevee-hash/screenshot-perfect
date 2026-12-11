@@ -145,6 +145,52 @@ describe("Renderer sprite smoothing", () => {
   });
 });
 
+describe("Independent station rendering", () => {
+  it("animates only the carpentry instance whose job timer is active", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 1024, naturalHeight: 768 } as HTMLImageElement;
+    renderer.images.set("CARPENTRY", image);
+    const state = initialState(0);
+    const active = entity("bench-active", "CARPENTRY", "Carpintería", 200, 300, ASSETS.CARPENTRY.width, ASSETS.CARPENTRY.height, 80, 24, true);
+    const idle = entity("bench-idle", "CARPENTRY", "Carpintería", 400, 300, ASSETS.CARPENTRY.width, ASSETS.CARPENTRY.height, 80, 24, true);
+    active.stationAt = 180000;
+    active.stationJob = "plank";
+
+    const activeContext = createContext();
+    const idleContext = createContext();
+    renderer.drawEntity(activeContext, active, state, 0);
+    renderer.drawEntity(idleContext, idle, state, 0);
+    const activeCall = (activeContext.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0];
+    const idleCall = (idleContext.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0];
+
+    expect(activeCall?.[1]).toBe(1024 / 4);
+    expect(idleCall?.[1]).toBe(0);
+  });
+
+  it("uses each furnace's own fuel and job state when choosing its sprite", () => {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 1024, naturalHeight: 600 } as HTMLImageElement;
+    renderer.images.set("FURNACE", image);
+    const state = initialState(0);
+    const active = entity("furnace-active", "FURNACE", "Horno", 200, 300, ASSETS.FURNACE.width, ASSETS.FURNACE.height, 80, 24, true);
+    const idle = entity("furnace-idle", "FURNACE", "Horno", 400, 300, ASSETS.FURNACE.width, ASSETS.FURNACE.height, 80, 24, true);
+    active.furnaceUntil = 300000;
+    active.stationAt = 180000;
+    active.stationJob = "ingot";
+    const activeContext = createContext() as unknown as CanvasRenderingContext2D & Record<string, unknown>;
+    for (const method of ["beginPath", "moveTo", "lineTo", "stroke"]) activeContext[method] = vi.fn();
+    const idleContext = createContext();
+
+    renderer.drawEntity(activeContext, active, state, 0);
+    renderer.drawEntity(idleContext, idle, state, 0);
+    const activeCall = (activeContext.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0];
+    const idleCall = (idleContext.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0];
+
+    expect(activeCall?.[1]).toBe(0);
+    expect(idleCall?.[1]).toBe(1024 / 2);
+  });
+});
+
 describe("House chimney smoke", () => {
   function smokeContext() {
     const context = createContext() as unknown as Record<string, unknown>;
