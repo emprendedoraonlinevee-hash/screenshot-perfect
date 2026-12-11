@@ -437,3 +437,29 @@ describe("árboles frutales: tamaño igual al T1", () => {
     }
   });
 });
+
+describe("halo de cosecha", () => {
+  function drawPlot(crop: "strawberry" | "corn", ready: boolean) {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
+    renderer.images.set("CULTIVOS", sheet);
+    const state = initialState(0);
+    const plot = state.entities.find((entity) => entity.id === "plot0");
+    if (!plot) throw new Error("Missing plot0 in initial state");
+    plot.crop = crop;
+    plot.watered = true;
+    plot.readyAt = ready ? state.clock : state.clock + 60000;
+    const context = createContext();
+    renderer.drawEntity(context, plot, state, 1000);
+    return context;
+  }
+  it("pone el halo del color del cultivo cuando está listo para cosechar", () => {
+    const context = drawPlot("strawberry", true);
+    expect(context.shadowColor).toBe("#ff5f6d");
+    expect(context.shadowBlur).toBeGreaterThan(0);
+  });
+  it("no pone halo mientras el cultivo sigue creciendo", () => {
+    const context = drawPlot("strawberry", false);
+    expect(context.shadowColor).not.toBe("#ff5f6d");
+  });
+});

@@ -96,3 +96,10 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - A la quinta cosecha el árbol se pudre y desaparece (`removed`).
 - Los frutos (`apple`, `banana`, `coconut`) son ítems de inventario. Sin semillas en la tienda de Marta.
 - Los árboles no usan imán: se colocan donde el jugador indica, con la misma validación `canPlace` que el resto de objetos.
+
+## Halo de cosecha
+
+- Los cultivos en fase 3, los mini árboles con frutos y los frutales listos brillan con un halo del color de su cultivo (`READY_GLOW` en `renderer.ts`).
+- El halo es una sombra (`shadowColor` y `shadowBlur`) que sigue el contorno opaco del sprite, sin círculos. Pulsa suavemente con el tiempo del renderizado.
+- Solo se aplica al dibujar el sprite en su fase lista (`withReadyGlow`). Las fases de crecimiento no lo usan, así que el coste se limita a los objetos listos.
+- No cambia la caja lógica, el imán ni el anclaje de los sprites.
