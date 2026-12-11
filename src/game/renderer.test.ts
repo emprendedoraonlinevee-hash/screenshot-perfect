@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
@@ -364,8 +364,10 @@ describe("Mini tree pot visuals", () => {
     const state = initialState(0);
     const pot = entity("pot-test", "WOODEN_POT", "Maceta", 300, 400, ASSETS.WOODEN_POT.width, ASSETS.WOODEN_POT.height, 50, 24, true);
     const [potX0, potY0, potX1, potY1] = WOODEN_POT_FRAME;
-    const rootX = pot.x + (WOODEN_POT_SOIL_CENTER.x - potX0) * pot.w / (potX1 - potX0);
-    const rootY = pot.y + (WOODEN_POT_SOIL_CENTER.y - potY0) * pot.h / (potY1 - potY0);
+    const potW=pot.w*WOODEN_POT_DRAW_SCALE,potH=pot.h*WOODEN_POT_DRAW_SCALE;
+    const potX=pot.x+(pot.w-potW)/2,potY=pot.y+(pot.h-potH)/2;
+    const rootX = potX + (WOODEN_POT_SOIL_CENTER.x - potX0) * potW / (potX1 - potX0);
+    const rootY = potY + (WOODEN_POT_SOIL_CENTER.y - potY0) * potH / (potY1 - potY0);
 
     for (const [tree, row] of [["sunflower", 0], ["olive", 1], ["cacao", 2], ["coffee", 3]] as const) {
       for (const stage of [0, 1, 2] as const) {
@@ -376,7 +378,9 @@ describe("Mini tree pot visuals", () => {
         renderer.drawEntity(context, pot, state, 0);
 
         const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
-        expect(calls[0]).toEqual([potImage, ...WOODEN_POT_FRAME.slice(0, 2), potX1 - potX0, potY1 - potY0, pot.x, pot.y, pot.w, pot.h]);
+        expect(calls[0]).toEqual([potImage, ...WOODEN_POT_FRAME.slice(0, 2), potX1 - potX0, potY1 - potY0, potX, potY, potW, potH]);
+        expect((potX+potW/2)).toBeCloseTo(pot.x+pot.w/2,5);
+        expect(potW).toBeCloseTo(pot.w*0.9,5);
         const call = calls.find((args) => args[0] === sheet);
         if (!call) throw new Error(`Mini tree ${tree} stage ${stage} was not drawn`);
         const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];
