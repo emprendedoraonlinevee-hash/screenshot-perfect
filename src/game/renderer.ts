@@ -34,20 +34,27 @@ export interface ActionParticle {
  * Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba.
  */
 
-/** Color del halo de cosecha por cultivo, árbol de maceta y frutal: versión clara del color dominante. */
-const READY_GLOW: Record<string, string> = {
-  strawberry: '#ff5f6d', wheat: '#ffe066', corn: '#b8ff6a', carrot: '#ff9d3c', lettuce: '#9dff8a', tomato: '#ff6b5b',
-  blueberry: '#8fb4ff', pumpkin: '#ffa040', potato: '#f2d27a', grape: '#b9ff7a', sugar_cane: '#9dffb0', pepper: '#ff6f5e',
-  sunflower: '#ffe45c', olive: '#d4ff7a', cacao: '#e0a574', coffee: '#e8b98a',
-  banana: '#fff06a', coconut: '#f5fbff',
-};
-/**
- * Halo de cosecha: una sombra fina y estática del color del cultivo que sigue el contorno opaco del sprite
- * (hojas, frutos y tronco). Solo se aplica al dibujar la fase lista para cosechar.
- */
-function withReadyGlow(c:CanvasRenderingContext2D,color:string,draw:()=>void){
-  c.save();c.shadowColor=color;c.shadowBlur=2;
-  draw();c.restore();
+/** Destellos de cosecha: estrellitas blancas-amarillas que suben desde la base del objeto listo y se desvanecen
+ * al llegar arriba. Son cálculos sin estado (dependen solo del tiempo y del id), así que no guardan partículas.
+ * Máximo tres por objeto. */
+const SPARKLE_COUNT = 3;
+const SPARKLE_MS = 2600;
+function sparkleSeed(id:string){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return (h>>>0)%1000/1000;}
+function drawSparkles(c:CanvasRenderingContext2D,e:Entity,time:number,x:number,y:number,w:number,h:number){
+  const seed=sparkleSeed(e.id);const cx=x+w/2,bottom=y+h*0.8,top=y+h*0.05,spread=w*0.28;
+  c.save();c.fillStyle='#fff6c4';
+  for(let i=0;i<SPARKLE_COUNT;i++){
+    const phase=(seed+i/SPARKLE_COUNT)%1;
+    const t=((time/SPARKLE_MS)+phase)%1;          // 0 abajo → 1 arriba
+    const fade=Math.sin(Math.PI*t);               // aparece y se desvanece
+    const twinkle=0.65+0.35*Math.sin(time/170+i*2.1+seed*9);
+    const px=Math.round(cx+Math.sin(t*Math.PI*2+i)*spread);
+    const py=Math.round(bottom+(top-bottom)*t);
+    c.globalAlpha=Math.max(0,fade)*twinkle;
+    c.fillRect(px,py-2,1,5);
+    c.fillRect(px-2,py,5,1);
+  }
+  c.restore();
 }
 /** Temblor de las minas activas, como un martillo neumático: hasta 2 px en X e Y con ciclos rápidos e irregulares.
  * Solo afecta al dibujo, nunca a la caja, al hitbox ni al imán. */
@@ -152,7 +159,7 @@ export class Renderer {
               const scale=MINI_TREE_SCALE[e.miniTree];const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*scale,dh=(sy1-sy)*scale;
               const rootX=potX+(WOODEN_POT_SOIL_CENTER.x-x0)*potW/(x1-x0),rootY=potY+(WOODEN_POT_SOIL_CENTER.y-y0)*potH/(y1-y0);
               const miniDraw=()=>c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*scale,dw,dh);
-              if(stage===2)withReadyGlow(c,READY_GLOW[e.miniTree]??'#ffffff',miniDraw);else miniDraw();
+              miniDraw();if(stage===2)drawSparkles(c,e,time,x,y,w,h);
               const nextStageAt=stage===2?s.clock:e.miniTreeMatureAt!==undefined&&s.clock<e.miniTreeMatureAt?e.miniTreeMatureAt:e.miniTreeReadyAt??s.clock;
               this.timer(c,e,stage===2?'¡Frutos!':formatTime(nextStageAt-s.clock),rootX,rootY-(baseY-sy)*scale-12,C.cream);
             }
@@ -185,7 +192,7 @@ export class Renderer {
       // Árbol frutal: se dibuja solo su contenido opaco, con la base del tronco en la misma posición que la del T1.
       const key=e.asset as keyof typeof FRUIT_TREE_FRAMES;const frames=FRUIT_TREE_FRAMES[key];
       const stage=e.fruitTree?fruitTreeStage(e,s):0;const frame=frames[frames.length===1?0:stage]??frames[0];
-      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';const fruitDraw=()=>c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);if(stage===2&&e.fruitTree&&e.fruitTree!=='apple')withReadyGlow(c,READY_GLOW[e.fruitTree]??'#ffffff',fruitDraw);else fruitDraw();}
+      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);if(stage===2&&e.fruitTree)drawSparkles(c,e,time,x,y,w,h);}
       if(e.fruitTree&&stage<2)this.timer(c,e,formatTime(((stage===0?e.fruitTreeMatureAt:e.fruitTreeReadyAt)??s.clock)-s.clock),x+w/2,y-8,'#fff3d6');
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
@@ -260,7 +267,7 @@ export class Renderer {
     }else if(image&&!e.id.startsWith('plot')){c.drawImage(image,x,y,w,h);c.restore();return;}
     const r=(rx:number,ry:number,rw:number,rh:number,color:string)=>this.rect(c,x+rx,y+ry,rw,rh,color);
     if(e.id.startsWith('plot')){if(image?.complete&&image.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,PLOT_FRAME_PX.x,PLOT_FRAME_PX.y,PLOT_FRAME_PX.w,PLOT_FRAME_PX.h,x,y,w,h);}if(e.watered){c.fillStyle='rgba(30,18,8,0.22)';c.fillRect(x,y,w,h);}
-      if(e.crop){this.drawCrop(c,e,s,x,y,w,h);const mature=ready(e,s);if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.timer(c,e,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
+      if(e.crop){this.drawCrop(c,e,s,x,y,w,h,time);const mature=ready(e,s);if(!e.watered)this.text(c,'♦',x+w/2,y-8,'#68adcc',23);else if(!mature)this.timer(c,e,formatTime((e.readyAt??0)-s.clock),x+w/2,y-13,'#fff3d6');}
     } else if(e.asset==='FOUNTAIN'){r(6,70,118,33,'#89988e');r(0,62,130,25,'#b8bdb0');r(12,65,106,16,'#82b8c1');r(52,24,26,47,'#a3aaa0');r(31,23,69,12,'#c8cebc');r(37,20,57,6,'#88c4ce');r(59,0,11,25,'#b8d5c6');r(61,-5,6,15,'#94d3dc');for(let i=0;i<5;i++)r(20+i*20,42+Math.sin(time/350+i)*7,3,10,'#c9ebee');
     } else if(e.asset==='WINDMILL'){r(36,66,81,h-66,'#d1bd8d');r(29,60,94,18,'#8f7252');r(43,35,67,27,'#b17b53');r(55,20,42,20,'#bf8a5b');r(67,h-39,22,39,'#796546');r(50,101,16,20,'#8bb6b4');c.save();c.translate(x+76,y+66);c.rotate(time/8000);for(let i=0;i<4;i++){c.rotate(Math.PI/2);this.rect(c,-4,0,8,74,'#826f54');this.rect(c,4,23,17,50,'#e5d9af');}c.restore();r(67,57,18,18,'#776a52');if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
     } else if(e.asset==='DOOR'&&e.id==='exit'&&s.scene==='HOUSE_INTERIOR'){
@@ -322,7 +329,7 @@ export class Renderer {
     c.globalAlpha=1;
   }
   /** Cultivo de su hoja: recorte de la fila del tipo y columna de fase, con la base en el centro de la parcela. */
-  private drawCrop(c:CanvasRenderingContext2D,e:Entity,s:GameState,x:number,y:number,w:number,h:number){
+  private drawCrop(c:CanvasRenderingContext2D,e:Entity,s:GameState,x:number,y:number,w:number,h:number,time:number){
     if(!e.crop)return;
     const sheet=CROP_SHEET_BY_TYPE[e.crop];if(!sheet)return;
     const img=this.images.get(sheet);if(!img?.complete||!img.naturalWidth)return;
@@ -341,8 +348,8 @@ export class Renderer {
     // Ancla la base del tallo/raíz (no los frutos colgantes) en el centro geométrico de la parcela.
     const ax=x+w/2,ay=y+h/2;
     const dx=ax-dw/2,dy=ay+CROP_DRAW_OFFSET_Y-(baseY-y0)*scale;
-    const draw=()=>c.drawImage(img,x0,y0,x1-x0,y1-y0,dx,dy,dw,dh);
-    if(stage===2)withReadyGlow(c,READY_GLOW[e.crop]??'#ffffff',draw);else draw();
+    c.drawImage(img,x0,y0,x1-x0,y1-y0,dx,dy,dw,dh);
+    if(stage===2)drawSparkles(c,e,time,x,y,w,h);
   }
   /** Luz de la boca de la cocina encendida: halo rojo-naranja con núcleo amarillo que parpadea. Radios medidos en píxeles de la fuente y escalados. */
   private hearthLight(c:CanvasRenderingContext2D,cx:number,cy:number,k:number,time:number){

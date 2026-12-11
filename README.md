@@ -97,13 +97,12 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Los frutos (`apple`, `banana`, `coconut`) son ítems de inventario. Sin semillas en la tienda de Marta.
 - Los árboles no usan imán: se colocan donde el jugador indica, con la misma validación `canPlace` que el resto de objetos.
 
-## Halo de cosecha
+## Destellos de cosecha
 
-- Los cultivos en fase 3, los mini árboles con frutos y los frutales listos brillan con un halo del color de su cultivo (`READY_GLOW` en `renderer.ts`).
-- El halo es una sombra fina y estática (`shadowColor` y `shadowBlur` de 2 px) que sigue el contorno opaco del sprite, sin círculos y sin pulso.
-- El manzano no tiene halo.
-- Solo se aplica al dibujar el sprite en su fase lista (`withReadyGlow`). Las fases de crecimiento no lo usan, así que el coste se limita a los objetos listos.
-- No cambia la caja lógica, el imán ni el anclaje de los sprites.
+- Los cultivos en fase 3, los mini árboles con frutos y los frutales listos (incluido el manzano) muestran destellos: estrellitas blanco-amarillas que suben desde la base del objeto y se desvanecen al llegar arriba.
+- Son cálculos sin estado en `drawSparkles` (`renderer.ts`): dependen solo del tiempo de renderizado y del id del objeto. No guardan partículas en memoria.
+- Máximo tres destellos por objeto a la vez, cada uno de 5 px. No usan sombras ni halos (`shadowBlur`, `shadowColor`).
+- Solo se dibujan en la fase lista. No cambian la caja lógica, el imán ni el anclaje de los sprites.
 
 ## Temblor de las minas
 

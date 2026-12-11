@@ -440,8 +440,8 @@ describe("árboles frutales: tamaño igual al T1", () => {
   });
 });
 
-describe("halo de cosecha", () => {
-  function drawPlot(crop: "strawberry" | "corn", ready: boolean) {
+describe("destellos de cosecha", () => {
+  function drawPlot(crop: "strawberry" | "corn", ready: boolean, time = 1000) {
     const renderer = new Renderer();
     const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
     renderer.images.set("CULTIVOS", sheet);
@@ -452,17 +452,19 @@ describe("halo de cosecha", () => {
     plot.watered = true;
     plot.readyAt = ready ? state.clock : state.clock + 60000;
     const context = createContext();
-    renderer.drawEntity(context, plot, state, 1000);
+    renderer.drawEntity(context, plot, state, time);
     return context;
   }
-  it("pone el halo del color del cultivo cuando está listo para cosechar", () => {
-    const context = drawPlot("strawberry", true);
-    expect(context.shadowColor).toBe("#ff5f6d");
-    expect(context.shadowBlur).toBeGreaterThan(0);
+  const fillCalls = (context: ReturnType<typeof createContext>) => (context.fillRect as unknown as { mock: { calls: unknown[][] } }).mock.calls.length;
+  it("dibuja destellos cuando el cultivo está listo", () => {
+    const ready = fillCalls(drawPlot("strawberry", true, 1000));
+    const growing = fillCalls(drawPlot("strawberry", false, 1000));
+    expect(ready).toBeGreaterThan(growing);
   });
-  it("no pone halo mientras el cultivo sigue creciendo", () => {
-    const context = drawPlot("strawberry", false);
-    expect(context.shadowColor).not.toBe("#ff5f6d");
+  it("no usa sombras ni halos en ningún estado", () => {
+    const context = drawPlot("strawberry", true);
+    expect(context.shadowBlur).toBeUndefined();
+    expect(context.shadowColor).toBeUndefined();
   });
 });
 
