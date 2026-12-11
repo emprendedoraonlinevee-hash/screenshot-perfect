@@ -622,6 +622,7 @@ describe("mercado: NPC sobre el fondo original", () => {
     const roomCalls = calls.map((args, index) => args[0] === room ? index : -1).filter((index) => index >= 0);
     expect(roomCalls).toHaveLength(4);
     const counterIndices = roomCalls.slice(1);
+    expect(calls[counterIndices[0]!]!.slice(1, 5)).toEqual([285, 372, 256, 96]);
     for (const npc of npcs) {
       const npcIndex = calls.findIndex((args) => args[0] === npc);
       expect(npcIndex).toBeGreaterThanOrEqual(0);

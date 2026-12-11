@@ -60,7 +60,7 @@ export const MERCADO_INTERIOR_TOP_INSET_PX = 90;
 export const MERCADO_INTERIOR_NATURAL = { w: 1584, h: 672 } as const;
 /** Frentes en píxeles fuente: capas visibles y colisiones lógicas derivadas. */
 export const MERCADO_COUNTER_FRONTS = [
-  { x: 285, y: 362, w: 256, h: 106, collisionH: 100 }, // Luis · herramientas
+  { x: 285, y: 372, w: 256, h: 96, collisionH: 90 }, // Luis · herramientas
   { x: 668, y: 372, w: 238, h: 98, collisionH: 90 }, // Marta · semillas
   { x: 1068, y: 372, w: 187, h: 98, collisionH: 90 }, // Oto · intercambio
 ] as const;
