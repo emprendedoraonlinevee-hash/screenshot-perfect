@@ -111,3 +111,10 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Cada mina tiene su propia fase y su propio ritmo, derivados de su id. Dos minas activadas en momentos distintos no tiemblan al unísono.
 - La mina inactiva (`idle`) queda en su posición exacta.
 - El balanceo solo cambia el dibujo. La caja, el hitbox y el imán usan las mismas coordenadas de siempre.
+
+## Pájaros en los árboles frutales
+
+- Son decorativos y solo existen en pantalla: el estado vive en `BirdSystem` (`src/game/birds.ts`), fuera de `GameState`. No se guardan, no cambian la cosecha ni ninguna regla del modelo.
+- Cada 10–30 s (al azar) puede aparecer un pájaro desde el borde visible de la vista, volar hasta la copa de un árbol frutal (manzano, bananero o cocotero) que esté libre, posarse entre 4 y 7 s y luego irse volando por un borde. Máximo 2 pájaros a la vez en toda la isla (`MAX_BIRDS`).
+- El dibujo es un sprite de 3×3 píxeles por código (`BIRD_FRAMES`, `birdPixels`), en rojo, azul o amarillo. Al volar alterna el aleteo; posado, picotea o mueve la cola.
+- Los puntos de posada salen de la copa de cada árbol frutal vivo de la escena (`fruitPerches` en `renderer.ts`). Si el árbol desaparece mientras el pájaro está posado, este se va volando.

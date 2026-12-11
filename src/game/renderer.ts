@@ -1,6 +1,23 @@
 import { ASSETS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, fruitTreeStage, FRUIT_TREE_BY_ASSET, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
+import { BIRD_PIXEL, birdPixels, type BirdView, type PerchTarget } from './birds';
+
+/** Puntos de posada de los pájaros: la copa de cada árbol frutal visible (solo visual). */
+export function fruitPerches(entities: Entity[]): PerchTarget[] {
+  const out: PerchTarget[] = [];
+  for (const e of entities) {
+    if (e.removed || !FRUIT_TREE_BY_ASSET[e.asset]) continue;
+    const key = e.asset as keyof typeof FRUIT_TREE_SCALE;
+    const frames = FRUIT_TREE_FRAMES[key];
+    const frame = frames[frames.length - 1];
+    if (!frame) continue;
+    const dh = (frame[3] - frame[1]) * FRUIT_TREE_SCALE[key];
+    const top = e.y + e.h - FRUIT_TREE_BASE_INSET - dh;
+    out.push({ id: e.id, x: e.x + e.w / 2, y: top + dh * 0.12 });
+  }
+  return out;
+}
 const C={sky:'#c9e7eb',grass:'#97b76a',edge:'#63864d',wood:'#8c6345',dark:'#334333',cream:'#fff3d6',green:'#4e7650',stone:'#a4aaa0'};
 const LAYER_ASSETS = {
   body: { boy: 'CHAR_BODY_BOY', girl: 'CHAR_BODY_GIRL' },
@@ -401,7 +418,11 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  private drawBirds(c:CanvasRenderingContext2D,birds:BirdView[]){
+    for(const bird of birds)for(const px of birdPixels(bird)){c.fillStyle=px.color;c.fillRect(px.x,px.y,BIRD_PIXEL,BIRD_PIXEL);}
+  }
+
+  draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[],birds:BirdView[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
     const inside=s.scene.endsWith('INTERIOR');const roomArt=s.scene==='HOUSE_INTERIOR'?'INTERIOR_CASA_ESCALERA':s.scene==='HOUSE_UPPER_INTERIOR'?'INTERIOR_CASA_PISO2':null;const roomImage=roomArt?this.images.get(roomArt):undefined;if(!roomArt){this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);}
@@ -431,6 +452,7 @@ export class Renderer {
         }else this.avatar(c,s.player.x,s.player.y,avatar,frame);
       }
     }
+    this.drawBirds(c,birds);
     this.drawActionParticles(c,time,particles);
     if(ghost)this.drawEntity(c,ghost,s,time,true);
   }

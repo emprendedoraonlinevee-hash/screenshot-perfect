@@ -1,4 +1,5 @@
-import { Renderer, TOOL_COLUMNS, type ActionParticle, type PlayerAction } from './renderer';
+import { Renderer, TOOL_COLUMNS, fruitPerches, type ActionParticle, type PlayerAction } from './renderer';
+import { BirdSystem, type ViewRect } from './birds';
 import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, FRUIT_TREE_BY_ASSET, initFruitTree, MINI_TREE_SEEDS, miniTreeStage, SEED_CROPS, type AvatarFrame, type Item, magneticPotSnap, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
 /** Punto del mundo que queda en el centro de la vista en escenas fijas. */
@@ -183,6 +184,18 @@ export class GameEngine {
       this.changed();return;}
     this.target={x,y};
   }
+  /** Pájaros decorativos: estado propio, fuera de GameState y del guardado. */
+  private readonly birds = new BirdSystem();
+  /** Rectángulo visible en coordenadas del mundo. */
+  private viewRect(): ViewRect {
+    const z = this.baseScale * this.camera.zoom;
+    return {
+      left: this.origin.x + (-this.width / 2 - this.camera.x) / z,
+      right: this.origin.x + (this.width / 2 - this.camera.x) / z,
+      top: this.origin.y + (-this.height / 2 - this.camera.y) / z,
+      bottom: this.origin.y + (this.height / 2 - this.camera.y) / z,
+    };
+  }
   start(){this.resize();this.stopped=false;this.last=performance.now();this.fpsAt=this.last;const loop=(now:number)=>{if(this.stopped)return;const dt=Math.min((now-this.last)/1000,.05);this.last=now;const s=this.state;updateTime(s,Date.now());let dx=0,dy=0;
       if(s.avatar){if(this.keys.has('w')||this.keys.has('arrowup'))dy--;if(this.keys.has('s')||this.keys.has('arrowdown'))dy++;if(this.keys.has('a')||this.keys.has('arrowleft'))dx--;if(this.keys.has('d')||this.keys.has('arrowright'))dx++;if(dx||dy)this.target=null;else if(this.target){const tx=this.target.x-s.player.x,ty=this.target.y-s.player.y,d=Math.hypot(tx,ty);if(d<5)this.target=null;else{dx=tx/d;dy=ty/d;}}const len=Math.hypot(dx,dy)||1;movePlayer(s,dx/len*150*dt,dy/len*150*dt);if(stairTrigger(s)){this.pending=null;this.target=null;this.changed();}}
       if(this.pending){if(this.near(this.pending.entity)){const p=this.pending;this.pending=null;this.target=null;p.run();this.changed();}else if(!this.target)this.pending=null;}
@@ -204,7 +217,8 @@ export class GameEngine {
       this.particles=this.particles.filter(particle=>now-particle.startedAt<particle.duration);
       if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,this.ghost.asset==='WOODEN_POT'?magneticPotSnap(this.ghost,s.entities):magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
-      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.hoverId=this.hoverEntityId();this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles);}
+      this.birds.update(now, fruitPerches(sceneEntities(s)), this.viewRect());
+      const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.hoverId=this.hoverEntityId();this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles,this.birds.views(now));}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);
     };this.frame=requestAnimationFrame(loop);
   }
