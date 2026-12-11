@@ -34,25 +34,31 @@ export interface ActionParticle {
  * Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba.
  */
 
-/** Destellos de cosecha: estrellitas blancas-amarillas que suben desde la base del objeto listo y se desvanecen
- * al llegar arriba. Son cálculos sin estado (dependen solo del tiempo y del id), así que no guardan partículas.
- * Máximo tres por objeto. */
+/** Destellos de cosecha de los cultivos listos: un núcleo de luz cálida y seis rayos finos que alternan dorado y plateado.
+ * Son cálculos sin estado (dependen solo del tiempo y del id), así que no guardan partículas. Máximo tres por cultivo. */
 const SPARKLE_COUNT = 3;
-const SPARKLE_MS = 2600;
+const SPARKLE_MS = 5000;
 function sparkleSeed(id:string){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return (h>>>0)%1000/1000;}
 function drawSparkles(c:CanvasRenderingContext2D,e:Entity,time:number,x:number,y:number,w:number,h:number){
   const seed=sparkleSeed(e.id);const cx=x+w/2,bottom=y+h*0.8,top=y+h*0.05,spread=w*0.28;
-  c.save();c.fillStyle='#fff6c4';
+  c.save();
   for(let i=0;i<SPARKLE_COUNT;i++){
     const phase=(seed+i/SPARKLE_COUNT)%1;
-    const t=((time/SPARKLE_MS)+phase)%1;          // 0 abajo → 1 arriba
-    const fade=Math.sin(Math.PI*t);               // aparece y se desvanece
-    const twinkle=0.65+0.35*Math.sin(time/170+i*2.1+seed*9);
-    const px=Math.round(cx+Math.sin(t*Math.PI*2+i)*spread);
-    const py=Math.round(bottom+(top-bottom)*t);
-    c.globalAlpha=Math.max(0,fade)*twinkle;
-    c.fillRect(px,py-2,1,5);
-    c.fillRect(px-2,py,5,1);
+    const t=((time/SPARKLE_MS)+phase)%1;             // 0 abajo → 1 arriba
+    const fade=Math.max(0,Math.sin(Math.PI*t));      // aparece y se desvanece
+    const a=fade*(0.7+0.3*Math.sin(time/450+i*2.1+seed*9));
+    if(a<0.04)continue;
+    const px=cx+Math.sin(t*Math.PI*2+i)*spread,py=bottom+(top-bottom)*t;
+    const r=5;
+    const glow=c.createRadialGradient(px,py,0,px,py,r);
+    glow.addColorStop(0,`rgba(255,246,214,${a})`);glow.addColorStop(0.4,`rgba(255,211,107,${a*0.45})`);glow.addColorStop(1,'rgba(255,211,107,0)');
+    c.fillStyle=glow;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
+    for(let k=0;k<6;k++){
+      const ang=k*Math.PI/3+seed*Math.PI/3+i*0.35,L=k%2?9:6;
+      const nx=-Math.sin(ang)*0.5,ny=Math.cos(ang)*0.5;
+      c.fillStyle=k%2?`rgba(233,241,255,${a*0.85})`:`rgba(255,211,107,${a*0.85})`;
+      c.beginPath();c.moveTo(px+nx,py+ny);c.lineTo(px+Math.cos(ang)*L,py+Math.sin(ang)*L);c.lineTo(px-nx,py-ny);c.closePath();c.fill();
+    }
   }
   c.restore();
 }
@@ -159,7 +165,7 @@ export class Renderer {
               const scale=MINI_TREE_SCALE[e.miniTree];const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*scale,dh=(sy1-sy)*scale;
               const rootX=potX+(WOODEN_POT_SOIL_CENTER.x-x0)*potW/(x1-x0),rootY=potY+(WOODEN_POT_SOIL_CENTER.y-y0)*potH/(y1-y0);
               const miniDraw=()=>c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*scale,dw,dh);
-              miniDraw();if(stage===2)drawSparkles(c,e,time,x,y,w,h);
+              miniDraw();
               const nextStageAt=stage===2?s.clock:e.miniTreeMatureAt!==undefined&&s.clock<e.miniTreeMatureAt?e.miniTreeMatureAt:e.miniTreeReadyAt??s.clock;
               this.timer(c,e,stage===2?'¡Frutos!':formatTime(nextStageAt-s.clock),rootX,rootY-(baseY-sy)*scale-12,C.cream);
             }
@@ -192,7 +198,7 @@ export class Renderer {
       // Árbol frutal: se dibuja solo su contenido opaco, con la base del tronco en la misma posición que la del T1.
       const key=e.asset as keyof typeof FRUIT_TREE_FRAMES;const frames=FRUIT_TREE_FRAMES[key];
       const stage=e.fruitTree?fruitTreeStage(e,s):0;const frame=frames[frames.length===1?0:stage]??frames[0];
-      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);if(stage===2&&e.fruitTree)drawSparkles(c,e,time,x,y,w,h);}
+      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);}
       if(e.fruitTree&&stage<2)this.timer(c,e,formatTime(((stage===0?e.fruitTreeMatureAt:e.fruitTreeReadyAt)??s.clock)-s.clock),x+w/2,y-8,'#fff3d6');
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.

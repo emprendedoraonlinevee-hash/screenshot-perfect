@@ -99,10 +99,11 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 ## Destellos de cosecha
 
-- Los cultivos en fase 3, los mini árboles con frutos y los frutales listos (incluido el manzano) muestran destellos: estrellitas blanco-amarillas que suben desde la base del objeto y se desvanecen al llegar arriba.
-- Son cálculos sin estado en `drawSparkles` (`renderer.ts`): dependen solo del tiempo de renderizado y del id del objeto. No guardan partículas en memoria.
-- Máximo tres destellos por objeto a la vez, cada uno de 5 px. No usan sombras ni halos (`shadowBlur`, `shadowColor`).
-- Solo se dibujan en la fase lista. No cambian la caja lógica, el imán ni el anclaje de los sprites.
+- Solo los cultivos en fase 3 muestran destellos. Los mini árboles y los frutales (manzano, banano, coco) no los tienen.
+- Cada destello es un núcleo de luz cálida con seis rayos finos que alternan dorado y plateado. Se dibuja por código con `drawSparkles` (`renderer.ts`); no usa imágenes.
+- Sube desde la base del cultivo, se desvanece al llegar arriba y parpadea suavemente. Cada ciclo dura 5 s.
+- Son cálculos sin estado: dependen solo del tiempo de renderizado y del id. Máximo tres por cultivo.
+- No usan sombras (`shadowBlur`, `shadowColor`) ni cambian la caja lógica, el imán ni el anclaje.
 
 ## Temblor de las minas
 

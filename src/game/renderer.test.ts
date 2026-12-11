@@ -13,6 +13,13 @@ function createContext() {
     restore: vi.fn(),
     drawImage: vi.fn(),
     fillRect: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+    createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
     fillText: vi.fn(),
     measureText: vi.fn(() => ({ width: 8 })),
   };
@@ -441,30 +448,36 @@ describe("árboles frutales: tamaño igual al T1", () => {
 });
 
 describe("destellos de cosecha", () => {
-  function drawPlot(crop: "strawberry" | "corn", ready: boolean, time = 1000) {
-    const renderer = new Renderer();
-    const sheet = { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement;
-    renderer.images.set("CULTIVOS", sheet);
+  const glowCalls = (context: CanvasRenderingContext2D) =>
+    (context.createRadialGradient as unknown as { mock: { calls: unknown[][] } }).mock.calls.length;
+  function cropPlot(ready: boolean) {
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
-    plot.crop = crop;
+    plot.crop = "strawberry";
     plot.watered = true;
     plot.readyAt = ready ? state.clock : state.clock + 60000;
-    const context = createContext();
-    renderer.drawEntity(context, plot, state, time);
-    return context;
+    return { plot, state };
   }
-  const fillCalls = (context: ReturnType<typeof createContext>) => (context.fillRect as unknown as { mock: { calls: unknown[][] } }).mock.calls.length;
-  it("dibuja destellos cuando el cultivo está listo", () => {
-    const ready = fillCalls(drawPlot("strawberry", true, 1000));
-    const growing = fillCalls(drawPlot("strawberry", false, 1000));
-    expect(ready).toBeGreaterThan(growing);
+  it("dibuja destellos en un cultivo listo y no en uno que crece", () => {
+    const renderer = new Renderer();
+    renderer.images.set("CULTIVOS", { complete: true, naturalWidth: 1024, naturalHeight: 1024 } as HTMLImageElement);
+    const ready = cropPlot(true), growing = cropPlot(false);
+    const readyContext = createContext();
+    renderer.drawEntity(readyContext, ready.plot, ready.state, 1000);
+    const growingContext = createContext();
+    renderer.drawEntity(growingContext, growing.plot, growing.state, 1000);
+    expect(glowCalls(readyContext)).toBeGreaterThan(0);
+    expect(glowCalls(growingContext)).toBe(0);
   });
-  it("no usa sombras ni halos en ningún estado", () => {
-    const context = drawPlot("strawberry", true);
-    expect(context.shadowBlur).toBeUndefined();
-    expect(context.shadowColor).toBeUndefined();
+  it("no dibuja destellos en árboles frutales listos", () => {
+    const renderer = new Renderer();
+    renderer.images.set("BANANA_TREE", { complete: true, naturalWidth: 1344, naturalHeight: 756 } as HTMLImageElement);
+    const state = initialState(0);
+    const tree: Entity = { id: "banana-1", asset: "BANANA_TREE", label: "Bananero", x: 200, y: 300, w: 121, h: 161, fw: 90, fh: 24, solid: true, movable: false, fruitTree: "banana", fruitTreeMatureAt: 0, fruitTreeReadyAt: 0, fruitTreeHarvestCount: 0 };
+    const context = createContext();
+    renderer.drawEntity(context, tree, state, 1000);
+    expect(glowCalls(context)).toBe(0);
   });
 });
 
