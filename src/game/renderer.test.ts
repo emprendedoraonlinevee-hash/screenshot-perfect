@@ -604,11 +604,15 @@ describe("mercado: dibujo", () => {
 });
 
 describe("mercado: NPC detrás de los mostradores", () => {
-  it("los frentes de los mostradores se dibujan después de los NPC y tapan la parte baja de su cuerpo", () => {
+  it("los tres NPC se dibujan antes de los frentes de sus mostradores", () => {
     const renderer = new Renderer();
     const room = { complete: true, naturalWidth: 1584, naturalHeight: 672 } as HTMLImageElement;
     renderer.images.set("MERCADO_INTERIOR", room);
-    renderer.images.set("NPC_MARTA", { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement);
+    const npcs = ["NPC_LUIS", "NPC_MARTA", "NPC_OTO"].map((key) => {
+      const image = { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement;
+      renderer.images.set(key, image);
+      return image;
+    });
     const state = initialState(0);
     state.scene = "MARKET_INTERIOR";
     const context = createContext();
@@ -617,10 +621,10 @@ describe("mercado: NPC detrás de los mostradores", () => {
     const roomCalls = calls.filter((args) => args[0] === room);
     const counterCalls = roomCalls.slice(1);
     expect(counterCalls.length).toBe(3);
-    const marta = counterCalls[1]!;
-    expect(marta.slice(1, 5)).toEqual([668, 372, 238, 98]);
-    const npcIndex = calls.findIndex((args) => args[0] && (args[0] as HTMLImageElement) !== room && (args[0] as HTMLImageElement).naturalWidth === 68);
-    expect(npcIndex).toBeGreaterThanOrEqual(0);
-    expect(calls.indexOf(marta)).toBeGreaterThan(npcIndex);
+    for (const npc of npcs) {
+      const npcIndex = calls.findIndex((args) => args[0] === npc);
+      expect(npcIndex).toBeGreaterThanOrEqual(0);
+      expect(counterCalls.every((counter) => calls.indexOf(counter) > npcIndex)).toBe(true);
+    }
   });
 });

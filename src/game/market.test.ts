@@ -52,6 +52,21 @@ describe("mercado: interior", () => {
     expect(reachable).toBe(true);
   });
 
+  it.each([
+    ["luis", 269],
+    ["marta", 533],
+    ["oto", 790],
+  ] as const)("%s está elevado 20 px sin cambiar X ni separar su hitbox", (id, x) => {
+    const npc = sceneEntities(marketState()).find((e) => e.id === id);
+    if (!npc) throw new Error(`Missing ${id}`);
+
+    expect(npc.x).toBe(x);
+    expect(npc.y).toBe(422);
+    expect(npc.fw).toBe(32);
+    expect(npc.fh).toBe(24);
+    expect(footprint(npc).y).toBe(npc.y + npc.h - npc.fh);
+  });
+
   it("el jugador no puede salir del piso del mercado", () => {
     const b = walkBounds("MARKET_INTERIOR");
     expect(b).toEqual(MARKET_FLOOR);
