@@ -575,3 +575,30 @@ describe("molino de viento: PNG con aspa giratoria", () => {
     expect(context.fillRect).not.toHaveBeenCalled();
   });
 });
+
+describe("mercado: dibujo", () => {
+  it("dibuja el edificio exterior desde la hoja y lo ancla a la base de la puerta", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1376, naturalHeight: 768 } as HTMLImageElement;
+    renderer.images.set("MERCADO_EXTERIOR", sheet);
+    const state = initialState(0);
+    state.scene = "SUNVILLE";
+    const market = sceneEntities(state).find((e) => e.id === "market");
+    if (!market) throw new Error("Missing market");
+    const context = createContext();
+    renderer.drawEntity(context, market, state, 0);
+    expect(context.drawImage).toHaveBeenCalledWith(sheet, 137, 0, 1089, 743, market.x, market.y, market.w, market.h);
+  });
+
+  it("la salida del mercado no dibuja nada encima de la imagen", () => {
+    const renderer = new Renderer();
+    const state = initialState(0);
+    state.scene = "MARKET_INTERIOR";
+    const exit = sceneEntities(state).find((e) => e.id === "exit");
+    if (!exit) throw new Error("Missing exit");
+    const context = createContext();
+    renderer.drawEntity(context, exit, state, 0);
+    expect(context.fillRect).not.toHaveBeenCalled();
+    expect(context.drawImage).not.toHaveBeenCalled();
+  });
+});

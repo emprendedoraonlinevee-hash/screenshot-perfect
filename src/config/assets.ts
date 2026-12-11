@@ -48,6 +48,15 @@ export const WINDMILL_BLADES_SPAN_PX = 108;
 /** Una vuelta completa del aspa cada 6 segundos. */
 export const WINDMILL_TURN_MS = 6000;
 
+/** Mercado: edificio exterior fijo en la plaza. Se recorta el edificio de la hoja (sin la pila de cajas y barriles del borde). */
+export const MERCADO_EXTERIOR_CROP = { x: 137, y: 0, w: 1089, h: 743 } as const;
+export const MERCADO_EXTERIOR_WIDTH_PX = 330;
+export const MERCADO_EXTERIOR_HEIGHT_PX = 225;
+/** Interior del mercado: dibujado a la misma escala que el resto de interiores (1100 px de ancho), con la base de la sala en el mapa. */
+export const MERCADO_INTERIOR_WIDTH_PX = 1100;
+export const MERCADO_INTERIOR_HEIGHT_PX = 466.67;
+export const MERCADO_INTERIOR_TOP_INSET_PX = 90;
+
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
   // Casa: 1248×832 px del PNG a escala 0.2393 → 298.6×199.1 px lógicos. Su cuerpo visible mide ~169 px de ancho, como la casa anterior. baseInset: franja transparente bajo la base; anchorX: centro del cuerpo.
@@ -86,6 +95,8 @@ export const ASSETS = {
   MINE_T2: { url: '/assets/mineria/mina_carbon.png', width: 130, height: 217.61, frames: 3, baseInset: 65.3, footprintW: 90, topInset: 45.24 },
   MINE_T3: { url: '/assets/mineria/mina_oro.png', width: 130, height: 217.67, frames: 3, baseInset: 65.5, footprintW: 90, topInset: 44.78 },
   MINE_T4: { url: '/assets/mineria/mina_voidtonium.png', width: 130, height: 217.79, frames: 3, baseInset: 65.7, footprintW: 90, topInset: 44.98 },
+  MERCADO_EXTERIOR: { url: '/assets/mercado_exterior.png', width: MERCADO_EXTERIOR_WIDTH_PX, height: MERCADO_EXTERIOR_HEIGHT_PX },
+  MERCADO_INTERIOR: { url: '/assets/mercado_interior.png', width: MERCADO_INTERIOR_WIDTH_PX, height: MERCADO_INTERIOR_HEIGHT_PX, topInset: MERCADO_INTERIOR_TOP_INSET_PX },
   WINDMILL: { url: WINDMILL_SHEET_URL, width: WINDMILL_TOWER_WIDTH_PX, height: WINDMILL_TOWER_HEIGHT_PX },
   FOUNTAIN: { url: null, width: 130, height: 110 },
   NPC_BETO: { url: '/assets/npc_beto.png', width: 46.6, height: 68 },

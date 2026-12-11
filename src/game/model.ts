@@ -126,8 +126,8 @@ export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'SPECK_EXTERIOR') return s.entities.filter(e => !e.removed && !(e.id === 'beto' && s.quest >= 12));
   if (s.scene === 'HOUSE_UPPER_INTERIOR') return [entity('stairs_down', 'STAIRS', 'Bajar', 800, 575, 120, 47, 0, 0)];
   if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 230, 560, 80, 100, 0, 0), entity('stairs_up', 'STAIRS', 'Subir', 505, 520, 90, 50, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 735, 512, 32, 48, 32, 24), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', s.stovePos?.x ?? STOVE_HOME.x, s.stovePos?.y ?? STOVE_HOME.y, 154, 154, 0, 0, true)];
-  if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 32, 24)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1640, 330, 110, 140, 100, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
-  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 270, 345, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 520, 345, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 760, 345, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
+  if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 32, 24)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1530, 285, 330, 225, 300, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
+  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 269, 474, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 533, 474, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 790, 474, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 510, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
 }
@@ -159,9 +159,9 @@ export const bounds = (scene: Scene) => scene === 'SUNVILLE' ? { x: 60, y: 60, w
 export const mapSize = (scene: Scene) => scene === 'SUNVILLE' ? { w: 2400, h: 1800, follow: true } : { w: 1100, h: 850, follow: false };
 // Suelo de madera de la planta baja: dónde se pueden colocar objetos. La pared del fondo queda fuera (y<525).
 export const HOUSE_FLOOR = { x: 115, y: 525, w: 885, h: 135 };
-export function placementBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : bounds(scene); }
+export function placementBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : scene === 'MARKET_INTERIOR' ? MARKET_FLOOR : bounds(scene); }
 // Caminar en la planta baja: sólo el suelo de madera (los pies no pueden subir a la pared del fondo).
-export function walkBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : bounds(scene); }
+export function walkBounds(scene: Scene) { return scene === 'HOUSE_INTERIOR' ? HOUSE_FLOOR : scene === 'MARKET_INTERIOR' ? MARKET_FLOOR : bounds(scene); }
 export function canPlace(s: GameState, e: Entity): boolean {
   const base = e.fw ? footprint(e) : { x:e.x, y:e.y, w:e.w, h:e.h }; const b = placementBounds(s.scene);
   // En el suelo de la casa se mide la base (línea donde toca el piso), no la altura del sprite.
@@ -231,7 +231,9 @@ export function movePlayer(s: GameState, dx: number, dy: number) {
     if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !sceneEntities(s).some(e=>e.solid&&overlaps(p,footprint(e)))) s.player=next;
   }
 }
-const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 } };
+const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 }, MARKET_INTERIOR: { x: 650, y: 572 } };
+/** Piso caminable del mercado (coordenadas del mapa): delante de los mostradores hasta la salida. */
+export const MARKET_FLOOR = { x: 40, y: 500, w: 1020, h: 82 };
 /** Puntos de aparición al subir y bajar la escalera. */
 export const UPPER_SPAWN = { x: 770, y: 612 };
 export const LOWER_SPAWN = { x: 550, y: 600 };

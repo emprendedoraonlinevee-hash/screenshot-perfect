@@ -1,4 +1,4 @@
-import { ASSETS, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, MERCADO_EXTERIOR_CROP, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, fruitTreeStage, FRUIT_TREE_BY_ASSET, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 import { BIRD_PIXEL, birdPixels, type BirdView, type PerchTarget } from './birds';
@@ -327,6 +327,14 @@ export class Renderer {
         c.restore();
       }
       if(s.millAt){if(s.millAt>s.clock)this.timer(c,e,formatTime(s.millAt-s.clock),x+w/2,y-15,C.cream);else this.tag(c,'¡Listo!',x+w/2,y-15,C.cream);}
+    } else if(e.asset==='DOOR'&&e.id==='market'){
+      // Mercado: edificio fijo de la plaza, anclado a su base (y+h).
+      const mk=this.images.get('MERCADO_EXTERIOR');
+      if(mk?.complete&&mk.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(mk,MERCADO_EXTERIOR_CROP.x,MERCADO_EXTERIOR_CROP.y,MERCADO_EXTERIOR_CROP.w,MERCADO_EXTERIOR_CROP.h,x,y,w,h);}
+      c.restore();return;
+    } else if(e.asset==='DOOR'&&e.id==='exit'&&s.scene==='MARKET_INTERIOR'){
+      // La salida del mercado es la abertura inferior de la imagen: no se dibuja nada encima.
+      c.restore();return;
     } else if(e.asset==='DOOR'&&e.id==='exit'&&s.scene==='HOUSE_INTERIOR'){
       // Salida de la casa: alfombra en el suelo; la flecha aparece sólo al acercarse. Sin texto flotante.
       r(8,80,64,18,'#9c3b32');r(11,83,58,12,'#d8a25a');r(14,86,52,6,'#9c3b32');
@@ -447,7 +455,7 @@ export class Renderer {
   draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[],birds:BirdView[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
     for(let i=0;i<9;i++){const cx=((i*239+time/80)%1600)-240,cy=85+(i%3)*235;c.globalAlpha=.36;this.rect(c,cx,cy,110,24,'#fff');this.rect(c,cx+22,cy-17,65,22,'#fff');this.rect(c,cx+42,cy-28,30,18,'#fff');c.globalAlpha=1;}
-    const inside=s.scene.endsWith('INTERIOR');const roomArt=s.scene==='HOUSE_INTERIOR'?'INTERIOR_CASA_ESCALERA':s.scene==='HOUSE_UPPER_INTERIOR'?'INTERIOR_CASA_PISO2':null;const roomImage=roomArt?this.images.get(roomArt):undefined;if(!roomArt){this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);}
+    const inside=s.scene.endsWith('INTERIOR');const roomArt=s.scene==='HOUSE_INTERIOR'?'INTERIOR_CASA_ESCALERA':s.scene==='HOUSE_UPPER_INTERIOR'?'INTERIOR_CASA_PISO2':s.scene==='MARKET_INTERIOR'?'MERCADO_INTERIOR':null;const roomImage=roomArt?this.images.get(roomArt):undefined;if(!roomArt){this.rect(c,b.x+8,b.y+18,b.w,b.h+15,'#9fbec063');this.rect(c,b.x,b.y+25,b.w,b.h+20,'#817457');this.rect(c,b.x,b.y+14,b.w,b.h+18,'#a18b61');this.rect(c,b.x,b.y,b.w,b.h,inside?'#d2bd91':C.grass);this.rect(c,b.x,b.y+b.h-10,b.w,10,inside?'#a58c67':C.edge);}
     if(roomArt&&roomImage?.complete&&roomImage.naturalWidth){const size:{width:number;height:number;topInset?:number}=ASSETS[roomArt];c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(roomImage,b.x+b.w/2-size.width/2,b.y-(size.topInset??0),size.width,size.height);}
     else if(inside){this.rect(c,b.x,b.y-70,b.w,78,'#9a947b');this.rect(c,b.x+8,b.y-63,b.w-16,63,'#e3d5b0');for(let i=0;i<12;i++)this.rect(c,b.x+i*65,b.y,2,b.h,'#b79c7235');this.rect(c,395,440,310,112,'#b6756370');this.rect(c,408,451,284,88,'#d6a08470');if(s.scene==='MARKET_INTERIOR')for(const x of [240,490,730]){this.rect(c,x,398,120,32,'#9f7b55');this.rect(c,x-5,388,130,14,'#c5a376');}}
     else{for(let i=0;i<190;i++){const x=b.x+16+(i*137%(b.w-32)),y=b.y+17+(i*83%(b.h-34));this.rect(c,x,y,3,3,i%4===0?'#c0ca8270':'#71945955');if(i%19===0){this.rect(c,x,y-4,3,4,'#ece0a1');this.rect(c,x+3,y,3,3,'#c29c73');}}

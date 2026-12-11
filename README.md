@@ -127,3 +127,11 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - La torre mide 210 px de alto (`WINDMILL_TOWER_HEIGHT_PX`) y se ancla a su base (`y + h` de la entidad), igual que el resto de sprites del mapa.
 - El aspa mide 108 px de diámetro (`WINDMILL_BLADES_SPAN_PX`), menor que la altura de la torre. Se dibuja sobre la torre, centrada en el buje (`WINDMILL_TOWER_HUB`) y gira una vuelta cada 6 s (`WINDMILL_TURN_MS`), según el tiempo del render.
 - La rama genérica de imágenes no dibuja la hoja completa: el molino tiene excluido ese caso y usa solo su bloque propio.
+
+## Mercado de Sunville
+
+- Es un edificio fijo de la plaza, no es un objeto colocable. Se dibuja con `public/assets/mercado_exterior.png`, recortado al edificio (`MERCADO_EXTERIOR_CROP`), con la base en la parte inferior de su entidad `market` (330×225 px) a la altura del molino.
+- Al acercarse a la puerta y pulsar E, se entra a `MARKET_INTERIOR`. Aparece en la parte inferior de la sala (`SPAWN`).
+- El interior se dibuja con `public/assets/mercado_interior.png` (1100 px de ancho, arriba en y=190). El piso caminable es `MARKET_FLOOR`.
+- La salida es la abertura inferior de la imagen: la entidad `exit` no dibuja nada encima. Se usa con E para volver a la plaza.
+- Luis, Marta y Oto están frente a sus mostradores. Al pulsar E abren sus tiendas.
