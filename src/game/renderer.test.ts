@@ -476,17 +476,24 @@ describe("balanceo de minas", () => {
     const context = createContext();
     renderer.drawEntity(context, mine, state, time);
     const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === image);
-    return { y: call?.[6] as number, mine };
+    return { x: call?.[5] as number, y: call?.[6] as number, mine };
   }
   it("una mina inactiva queda en su posición estática", () => {
     const a = mineDrawY("idle", 0);
     const b = mineDrawY("idle", 900);
     expect(a.y).toBe(b.y);
+    expect(a.x).toBe(b.x);
   });
-  it("una mina activa se mece suavemente, dentro de 1 px", () => {
-    const ys = [0, 625, 1250, 1875, 2500].map((t) => mineDrawY("working", t).y);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2);
+  it("una mina activa tiembla con golpes de hasta 2 px en X e Y", () => {
+    const rest = mineDrawY("idle", 0);
+    const samples = Array.from({ length: 40 }, (_, i) => mineDrawY("working", i * 37));
+    const dxs = samples.map((s) => s.x - rest.x), dys = samples.map((s) => s.y - rest.y);
+    expect(Math.max(...dxs) - Math.min(...dxs)).toBeGreaterThan(0);
+    expect(Math.max(...dys) - Math.min(...dys)).toBeGreaterThan(0);
+    for (const v of [...dxs, ...dys]) {
+      expect(Number.isInteger(v)).toBe(true);
+      expect(Math.abs(v)).toBeLessThanOrEqual(2);
+    }
   });
   it("el balanceo no cambia la caja de la mina", () => {
     const { mine } = mineDrawY("working", 625);

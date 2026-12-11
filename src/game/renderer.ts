@@ -49,9 +49,11 @@ function withReadyGlow(c:CanvasRenderingContext2D,color:string,draw:()=>void){
   c.save();c.shadowColor=color;c.shadowBlur=2;
   draw();c.restore();
 }
-/** Balanceo de las minas activas: 1 px de amplitud en Y y 2.5 s por ciclo. Solo afecta al dibujo, nunca a la caja ni al imán. */
-const MINE_SWAY_PX = 1;
-const MINE_SWAY_MS = 2500;
+/** Temblor de las minas activas, como un martillo neumático: hasta 2 px en X e Y con ciclos rápidos e irregulares.
+ * Solo afecta al dibujo, nunca a la caja, al hitbox ni al imán. */
+const MINE_SHAKE_PX = 2;
+const MINE_SHAKE_X_MS = 120;
+const MINE_SHAKE_Y_MS = 150;
 export function plotsInDrawOrder(entities: Entity[]): Entity[] {
   return entities.filter(e => e.id.startsWith('plot')).sort((a, b) => (a.y + a.h) - (b.y + b.h));
 }
@@ -172,9 +174,10 @@ export class Renderer {
     }else if(e.asset.startsWith('MINE_')){
       // Tira de 3 fotogramas: se recorta el fotograma del estado y se ancla en la base (y+h).
       const cart=e.cart??'idle';const size:{width:number;height:number;frames?:number;baseInset?:number;topInset?:number}=ASSETS[e.asset];const frames=size.frames??3;const spriteTop=y+h-size.height+(size.baseInset??0);
-      // Una mina activa (carrito dentro o lleno) se mece suavemente; la inactiva queda en su posición exacta.
-      const sway=cart==='idle'?0:MINE_SWAY_PX*Math.sin((time/MINE_SWAY_MS)*2*Math.PI);
-      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2,spriteTop+sway,size.width,size.height);}
+      // Una mina activa (carrito dentro o lleno) tiembla con cada golpe; la inactiva queda en su posición exacta.
+      const shakeX=cart==='idle'?0:Math.round(MINE_SHAKE_PX*Math.sin((time/MINE_SHAKE_X_MS)*2*Math.PI));
+      const shakeY=cart==='idle'?0:Math.round(MINE_SHAKE_PX*Math.sin((time/MINE_SHAKE_Y_MS)*2*Math.PI+1.3));
+      if(image?.complete&&image.naturalWidth){const fw=image.naturalWidth/frames,fh=image.naturalHeight;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,MINE_FRAME[cart]*fw,0,fw,fh,x+w/2-size.width/2+shakeX,spriteTop+shakeY,size.width,size.height);}
       const top=spriteTop+(size.topInset??0)-14;
       if(cart==='full')this.tag(c,'Recoger',x+w/2,top,C.cream);else if(cart==='working'&&e.cartAt!==undefined)this.timer(c,e,formatTime(e.cartAt-s.clock),x+w/2,top,C.cream);
       c.restore();return;
