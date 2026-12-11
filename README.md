@@ -107,7 +107,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 ## Temblor de las minas
 
-- Una mina activa (carrito dentro esperando o carrito lleno) da golpes secos de hasta 2 px en X e Y, como un martillo neumático: cada golpe arranca con toda la amplitud y vuelve a cero en menos de un quinto del ciclo, y la mina queda quieta el resto. Los ciclos duran unos 0.42 s (X) y 0.54 s (Y) (`MINE_SHAKE_PX`, `MINE_SHAKE_X_MS`, `MINE_SHAKE_Y_MS`, `mineJolt` en `renderer.ts`).
+- Solo la mina con el carrito dentro trabajando (`working`) da golpes secos de 1 px en X e Y, como un martillo neumático: cada golpe arranca con toda la amplitud y vuelve a cero en menos de un quinto del ciclo, y la mina queda quieta el resto. Los ciclos duran unos 0.42 s (X) y 0.54 s (Y) (`MINE_SHAKE_PX`, `MINE_SHAKE_X_MS`, `MINE_SHAKE_Y_MS`, `mineJolt` en `renderer.ts`). Con el carrito lleno afuera (`full`) o inactiva (`idle`), la mina queda quieta.
 - Cada mina tiene su propia fase y su propio ritmo, derivados de su id. Dos minas activadas en momentos distintos no tiemblan al unísono.
 - La mina inactiva (`idle`) queda en su posición exacta.
 - El balanceo solo cambia el dibujo. La caja, el hitbox y el imán usan las mismas coordenadas de siempre.

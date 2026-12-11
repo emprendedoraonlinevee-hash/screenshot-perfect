@@ -482,7 +482,7 @@ describe("destellos de cosecha", () => {
 });
 
 describe("balanceo de minas", () => {
-  function mineDrawY(cart: "idle" | "working", time: number, id = "mine1") {
+  function mineDrawY(cart: "idle" | "working" | "full", time: number, id = "mine1") {
     const renderer = new Renderer();
     const image = { complete: true, naturalWidth: 3 * 100, naturalHeight: 100 } as HTMLImageElement;
     renderer.images.set("MINE_T1", image);
@@ -521,6 +521,11 @@ describe("balanceo de minas", () => {
     const b = Array.from({ length: 60 }, (_, i) => mineDrawY("working", i * 53, "mina-sur"));
     const differs = a.some((s, i) => s.x !== b[i]!.x || s.y !== b[i]!.y);
     expect(differs).toBe(true);
+  });
+  it("una mina con el carrito lleno afuera no tiembla", () => {
+    const rest = mineDrawY("idle", 0);
+    const samples = Array.from({ length: 60 }, (_, i) => mineDrawY("full", i * 37));
+    expect(samples.every((s) => s.x === rest.x && s.y === rest.y)).toBe(true);
   });
   it("el balanceo no cambia la caja de la mina", () => {
     const { mine } = mineDrawY("working", 625);
