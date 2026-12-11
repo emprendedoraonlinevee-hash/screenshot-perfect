@@ -116,6 +116,6 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 - Son decorativos y solo existen en pantalla: el estado vive en `BirdSystem` (`src/game/birds.ts`), fuera de `GameState`. No se guardan, no cambian la cosecha ni ninguna regla del modelo.
 - Solo se posan en el árbol normal vivo (`TREE`, sin tocón) y en el manzano (`perchTrees` en `renderer.ts`). El bananero y el cocotero no reciben pájaros.
-- Cada árbol tiene su propio temporizador, de 10 a 30 s al azar. Cuando vence y el árbol no tiene bandada, llega una bandada de 3 pájaros (`FLOCK_SIZE`) volando desde el borde visible de la vista. Se posan en tres ranuras de la copa, pican o mueven la cola un rato y se van volando por un borde. Cada árbol tiene como máximo una bandada a la vez.
+- Cada árbol tiene su propio temporizador, de 40 a 90 s al azar. Cuando vence y el árbol no tiene bandada, llega una bandada de 3 pájaros (`FLOCK_SIZE`), volando despacio (4,2 s por trayecto) desde el borde visible de la vista. Se posan en tres ranuras de la copa, pican o mueven la cola un rato y se van volando por un borde. Cada árbol tiene como máximo una bandada a la vez.
 - Al posarse, cada pájaro mira a la izquierda o a la derecha al azar. El dibujo es un sprite de 3×3 píxeles por código (`BIRD_FRAMES`, `birdPixels`), en rojo, azul o amarillo, con poses de vuelo (aleteo), posado, cola y picoteo.
 - Si el árbol desaparece mientras la bandada está posada, los pájaros se van volando.

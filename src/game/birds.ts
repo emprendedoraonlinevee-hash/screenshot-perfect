@@ -31,9 +31,9 @@ interface Bird {
 /** Cada árbol recibe una bandada de este tamaño. */
 export const FLOCK_SIZE = 3;
 /** Intervalo aleatorio entre bandadas de un mismo árbol. */
-export const BIRD_SPAWN_MIN_MS = 10_000;
-export const BIRD_SPAWN_MAX_MS = 30_000;
-export const BIRD_FLIGHT_MS = 2_400;
+export const BIRD_SPAWN_MIN_MS = 40_000;
+export const BIRD_SPAWN_MAX_MS = 90_000;
+export const BIRD_FLIGHT_MS = 4_200;
 export const BIRD_PERCH_MIN_MS = 4_000;
 export const BIRD_PERCH_MAX_MS = 7_000;
 /** Pausa entre un pájaro de la bandada y el siguiente al salir del borde. */

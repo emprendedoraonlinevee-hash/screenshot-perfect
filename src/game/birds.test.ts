@@ -111,17 +111,22 @@ describe("bandadas en los árboles", () => {
   });
 
   it("la bandada muestra al menos tres poses distintas, mirando a ambos lados y picoteando", () => {
-    const sys = new BirdSystem(seeded(7));
-    sys.update(0, oneTree, view);
-    sys.update(BIRD_SPAWN_MIN_MS, oneTree, view);
     const poses = new Set<string>();
     const facings = new Set<number>();
-    const perchFrom = BIRD_SPAWN_MIN_MS + BIRD_FLIGHT_MS + 600;
-    for (let t = perchFrom; t < perchFrom + 4000; t += 20) {
-      sys.update(t, oneTree, view);
-      for (const b of sys.views(t)) {
-        poses.add(b.pose);
-        facings.add(b.facing);
+    for (let seed = 1; seed <= 5; seed++) {
+      const sys = new BirdSystem(seeded(seed));
+      let spawn = -1;
+      for (let t = 0; spawn < 0; t += 100) {
+        sys.update(t, oneTree, view);
+        if (sys.count > 0) spawn = t;
+      }
+      const perchFrom = spawn + BIRD_FLIGHT_MS + 600;
+      for (let t = perchFrom; t < perchFrom + 3000; t += 20) {
+        sys.update(t, oneTree, view);
+        for (const b of sys.views(t)) {
+          poses.add(b.pose);
+          facings.add(b.facing);
+        }
       }
     }
     expect(poses.has("peck")).toBe(true);
