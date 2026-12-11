@@ -1,4 +1,4 @@
-import { footprintWidth, PLOT_SIZE, type AssetKey } from '../config/assets';
+import { footprintWidth, MERCADO_COUNTER_FRONTS, MERCADO_INTERIOR_NATURAL, MERCADO_INTERIOR_TOP_INSET_PX, MERCADO_INTERIOR_WIDTH_PX, PLOT_SIZE, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'HOUSE_UPPER_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
 export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'potato' | 'potato_seed' | 'grape' | 'grape_seed' | 'sugar_cane' | 'sugar_cane_seed' | 'pepper' | 'pepper_seed' | 'sunflower_seed' | 'olive_seed' | 'cacao_seed' | 'coffee_seed' | 'sunflower' | 'olive' | 'cacao' | 'coffee' | 'metal_screw' | 'wooden_pot' | 'plank' | 'ingot' | 'apple_tree' | 'banana_tree' | 'coconut_tree' | 'apple' | 'banana' | 'coconut';
 export type Crop = 'strawberry' | 'wheat' | 'corn' | 'carrot' | 'lettuce' | 'tomato' | 'blueberry' | 'pumpkin' | 'potato' | 'grape' | 'sugar_cane' | 'pepper';
@@ -127,7 +127,7 @@ export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'HOUSE_UPPER_INTERIOR') return [entity('stairs_down', 'STAIRS', 'Bajar', 800, 575, 120, 47, 0, 0)];
   if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 230, 560, 80, 100, 0, 0), entity('stairs_up', 'STAIRS', 'Subir', 505, 520, 90, 50, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 735, 512, 32, 48, 32, 24), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', s.stovePos?.x ?? STOVE_HOME.x, s.stovePos?.y ?? STOVE_HOME.y, 154, 154, 0, 0, true)];
   if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 32, 24)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1530, 285, 330, 225, 300, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
-  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 269, 422, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 533, 422, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 790, 422, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 510, 80, 100, 0, 0)];
+  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 269, 434, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 533, 422, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 790, 422, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 510, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
 }
@@ -227,13 +227,26 @@ export function magneticPotSnap(e: Entity, others: Entity[]): {x:number;y:number
   return {x:e.x,y:e.y};
 }
 export function movePlayer(s: GameState, dx: number, dy: number) {
+  const obstacles = sceneEntities(s).filter(e => e.solid).map(footprint);
+  if (s.scene === 'MARKET_INTERIOR') obstacles.push(...MARKET_COUNTER_COLLISIONS);
   const b=walkBounds(s.scene); for(const axis of ['x','y'] as const) { const next = { ...s.player, [axis]: s.player[axis] + (axis==='x'?dx:dy) }; const p={x:next.x-10,y:next.y-9,w:20,h:12};
-    if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !sceneEntities(s).some(e=>e.solid&&overlaps(p,footprint(e)))) s.player=next;
+    if(p.x>=b.x && p.x+p.w<=b.x+b.w && p.y>=b.y && p.y+p.h<=b.y+b.h && !obstacles.some(obstacle=>overlaps(p,obstacle))) s.player=next;
   }
 }
 const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 }, MARKET_INTERIOR: { x: 650, y: 572 } };
 /** Piso caminable del mercado (coordenadas del mapa): delante de los mostradores hasta la salida. */
 export const MARKET_FLOOR = { x: 40, y: 500, w: 1020, h: 82 };
+/** Bloqueadores estáticos derivados de los mismos recortes que se dibujan encima de los NPC. */
+export const MARKET_COUNTER_COLLISIONS = MERCADO_COUNTER_FRONTS.map(({ x, y, w, h }) => {
+  const scale = MERCADO_INTERIOR_WIDTH_PX / MERCADO_INTERIOR_NATURAL.w;
+  const room = bounds('MARKET_INTERIOR');
+  return {
+    x: room.x + room.w / 2 - MERCADO_INTERIOR_WIDTH_PX / 2 + x * scale,
+    y: room.y - MERCADO_INTERIOR_TOP_INSET_PX + y * scale,
+    w: w * scale,
+    h: h * scale,
+  };
+});
 /** Puntos de aparición al subir y bajar la escalera. */
 export const UPPER_SPAWN = { x: 770, y: 612 };
 export const LOWER_SPAWN = { x: 550, y: 600 };

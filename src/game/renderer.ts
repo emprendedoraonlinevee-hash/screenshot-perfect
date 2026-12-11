@@ -448,7 +448,7 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  /** Frentes de los mostradores del mercado, encima de los NPC: así quedan detrás del mostrador. Mismo recorte y escala que el fondo. */
+  /** Se dibujan tras el pase ordenado por Y para que los frentes tapen a los NPC como en el fondo original. */
   private drawMarketCounterFronts(c:CanvasRenderingContext2D,x0:number,y0:number){
     const img=this.images.get('MERCADO_INTERIOR');if(!img?.complete||!img.naturalWidth)return;
     const k=MERCADO_INTERIOR_WIDTH_PX/MERCADO_INTERIOR_NATURAL.w;
