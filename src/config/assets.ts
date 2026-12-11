@@ -56,6 +56,14 @@ export const MERCADO_EXTERIOR_HEIGHT_PX = 225;
 export const MERCADO_INTERIOR_WIDTH_PX = 1100;
 export const MERCADO_INTERIOR_HEIGHT_PX = 466.67;
 export const MERCADO_INTERIOR_TOP_INSET_PX = 90;
+/** Tamaño original de la imagen del interior, para recortar en sus píxeles. */
+export const MERCADO_INTERIOR_NATURAL = { w: 1584, h: 672 } as const;
+/** Frentes de los mostradores (píxeles de la imagen): se vuelven a dibujar encima de los NPC para que queden detrás. */
+export const MERCADO_COUNTER_FRONTS = [
+  { x: 285, y: 398, w: 256, h: 70 }, // Luis · herramientas
+  { x: 668, y: 372, w: 238, h: 98 }, // Marta · semillas
+  { x: 1068, y: 372, w: 187, h: 98 }, // Oto · intercambio
+] as const;
 
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },

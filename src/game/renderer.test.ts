@@ -602,3 +602,25 @@ describe("mercado: dibujo", () => {
     expect(context.drawImage).not.toHaveBeenCalled();
   });
 });
+
+describe("mercado: NPC detrás de los mostradores", () => {
+  it("los frentes de los mostradores se dibujan después de los NPC y tapan la parte baja de su cuerpo", () => {
+    const renderer = new Renderer();
+    const room = { complete: true, naturalWidth: 1584, naturalHeight: 672 } as HTMLImageElement;
+    renderer.images.set("MERCADO_INTERIOR", room);
+    renderer.images.set("NPC_MARTA", { complete: true, naturalWidth: 68, naturalHeight: 68 } as HTMLImageElement);
+    const state = initialState(0);
+    state.scene = "MARKET_INTERIOR";
+    const context = createContext();
+    renderer.draw(context, state, 0, null, false);
+    const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    const roomCalls = calls.filter((args) => args[0] === room);
+    const counterCalls = roomCalls.slice(1);
+    expect(counterCalls.length).toBe(3);
+    const marta = counterCalls[1]!;
+    expect(marta.slice(1, 5)).toEqual([668, 372, 238, 98]);
+    const npcIndex = calls.findIndex((args) => args[0] && (args[0] as HTMLImageElement) !== room && (args[0] as HTMLImageElement).naturalWidth === 68);
+    expect(npcIndex).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf(marta)).toBeGreaterThan(npcIndex);
+  });
+});

@@ -134,4 +134,4 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Al acercarse a la puerta y pulsar E, se entra a `MARKET_INTERIOR`. Aparece en la parte inferior de la sala (`SPAWN`).
 - El interior se dibuja con `public/assets/mercado_interior.png` (1100 px de ancho, arriba en y=190). El piso caminable es `MARKET_FLOOR`.
 - La salida es la abertura inferior de la imagen: la entidad `exit` no dibuja nada encima. Se usa con E para volver a la plaza.
-- Luis, Marta y Oto están frente a sus mostradores. Al pulsar E abren sus tiendas.
+- Luis, Marta y Oto están detrás de sus mostradores (base en y=490). Los frentes de los mostradores (`MERCADO_COUNTER_FRONTS`) se vuelven a dibujar encima de ellos, así el mostrador tapa la parte baja del cuerpo. Al pulsar E desde el piso abren sus tiendas.
