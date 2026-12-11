@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, PLOT_CROP_REF_PX, FRUIT_TREE_FRAMES, FRUIT_BOX_WIDTH, FRUIT_TREE_SCALE, FRUIT_TREE_SIZE_MULT, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, PLOT_CROP_REF_PX, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_BOX_WIDTH, FRUIT_TREE_SCALE, FRUIT_TREE_SIZE_MULT, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
 import { plotsInDrawOrder, Renderer } from "./renderer";
 import { WINDMILL_TOWER_HEIGHT_PX, WINDMILL_TOWER_RECT, WINDMILL_TURN_MS } from "../config/assets";
@@ -434,6 +434,22 @@ describe("árboles frutales: fase dibujada", () => {
     const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
     expect(call).toBeDefined();
     expect(call?.slice(1, 5)).toEqual([904, 136, 404, 485]);
+  });
+  it("dibuja un tocón con su reloj cuando el frutal espera regenerarse", () => {
+    const renderer = new Renderer();
+    const treeImage = { complete: true, naturalWidth: 896, naturalHeight: 1200 } as HTMLImageElement;
+    const stumpImage = { complete: true, naturalWidth: 300, naturalHeight: 150 } as HTMLImageElement;
+    renderer.images.set("APPLE_TREE", treeImage);
+    renderer.images.set("TREE_STUMP", stumpImage);
+    const state = initialState(0);
+    const tree: Entity = { id: "apple-stump", asset: "APPLE_TREE", label: "Manzano", x: 200, y: 300, w: 100, h: 140, fw: 90, fh: 24, solid: true, movable: false, fruitTree: "apple", fruitTreeMatureAt: 0, fruitTreeReadyAt: 0, fruitTreeHarvestCount: 5, stumpUntil: 300000 };
+    const context = createContext();
+
+    renderer.drawEntity(context, tree, state, 0);
+
+    const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls).toEqual([[stumpImage, 200 + 50 - ASSETS.TREE_STUMP.width / 2, 300 + 140 - FRUIT_TREE_BASE_INSET - ASSETS.TREE_STUMP.height, ASSETS.TREE_STUMP.width, ASSETS.TREE_STUMP.height]]);
+    expect(calls.some((call) => call[0] === treeImage)).toBe(false);
   });
 });
 

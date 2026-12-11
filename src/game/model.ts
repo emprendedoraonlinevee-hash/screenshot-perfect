@@ -68,10 +68,9 @@ export const FRUIT_TREE_FRUIT: Record<FruitTreeType, Item> = { apple: 'apple', b
 export const FRUIT_TREE_GROW_MS = 300000;
 export const FRUIT_TREE_PRODUCTION_MS = 300000;
 export const FRUIT_TREE_FRUIT_COUNT = 2;
-export const FRUIT_TREE_MAX_HARVESTS = 5;
 /** Fase visual: 0 brote sin madurar, 1 vacío (esperando frutos), 2 con frutos listos. */
 export function fruitTreeStage(e: Entity, s: GameState): 0 | 1 | 2 {
-  if (!e.fruitTree) return 0;
+  if (!e.fruitTree || e.stumpUntil !== undefined) return 0;
   if (s.clock < (e.fruitTreeMatureAt ?? Infinity)) return 0;
   return s.clock >= (e.fruitTreeReadyAt ?? Infinity) ? 2 : 1;
 }
@@ -84,8 +83,23 @@ export function initFruitTree(e: Entity, s: GameState): void {
   e.fruitTreeReadyAt = e.fruitTreeMatureAt;
   e.fruitTreeHarvestCount = 0;
 }
+function chopTree(s: GameState, e: Entity, tool: Item): string {
+  if (e.stumpUntil !== undefined) return `Tocón: volverá a crecer en ${formatTime(e.stumpUntil - s.clock)}.`;
+  const need = tool === 'iron_axe' ? 2 : 3;
+  if (s.energy < 2) return 'Necesitas energía. Visita la fuente.';
+  s.energy -= 2;
+  e.hits = (e.hits ?? 0) + 1;
+  if (e.hits >= need) {
+    e.hits = 0;
+    e.stumpUntil = s.clock + TREE_REGROW_MS;
+    addItem(s, 'wood', 1);
+    return '¡Has obtenido 1 madera T1!';
+  }
+  return `Golpe ${e.hits}/${need}`;
+}
 function harvestFruitTree(s: GameState, e: Entity): string {
   if (!e.fruitTree) return 'Este árbol todavía no está listo.';
+  if (e.stumpUntil !== undefined) return `Tocón: volverá a crecer en ${formatTime(e.stumpUntil - s.clock)}.`;
   const fruit = FRUIT_TREE_FRUIT[e.fruitTree];
   const name = ITEMS[fruit].name.toLowerCase();
   if (fruitTreeStage(e, s) !== 2) {
@@ -96,10 +110,6 @@ function harvestFruitTree(s: GameState, e: Entity): string {
   s.energy -= 2;
   addItem(s, fruit, FRUIT_TREE_FRUIT_COUNT);
   e.fruitTreeHarvestCount = (e.fruitTreeHarvestCount ?? 0) + 1;
-  if (e.fruitTreeHarvestCount >= FRUIT_TREE_MAX_HARVESTS) {
-    e.removed = true;
-    return `¡Has cosechado ${FRUIT_TREE_FRUIT_COUNT} ${name}! El árbol se pudrió y desapareció.`;
-  }
   e.fruitTreeReadyAt = s.clock + FRUIT_TREE_PRODUCTION_MS;
   return `¡Has cosechado ${FRUIT_TREE_FRUIT_COUNT} ${name}! Producirá más en ${formatTime(FRUIT_TREE_PRODUCTION_MS)}.`;
 }
@@ -297,7 +307,15 @@ export function cowEating(e: Entity, now: number): boolean {
 /** Avanza el reloj, regenera tocones, coloca gallinas/huevos y abre pedidos nuevos. */
 export function updateTime(s: GameState, now: number) {
   s.clock=now;
-  for(const e of s.entities) if(e.stumpUntil!==undefined && now>=e.stumpUntil) { delete e.stumpUntil; e.hits=0; }
+  for (const e of s.entities) if (e.stumpUntil !== undefined && now >= e.stumpUntil) {
+    delete e.stumpUntil;
+    e.hits = 0;
+    if (e.fruitTree) {
+      e.fruitTreeMatureAt = now;
+      e.fruitTreeReadyAt = now;
+      e.fruitTreeHarvestCount = 0;
+    }
+  }
   // Vaca: al terminar los 50 min de comida produce 1 leche (máximo 5); después del ciclo queda de pie hasta que se le vuelva a dar de comer.
   for(const e of s.entities) if(e.asset==='COW' && (e.fedUntil??0)>0) {
     if(!e.milkDone && now>=(e.fedUntil??0)-COW_REST_MS) { e.milkDone=true; if((e.milk??0)<COW_MILK_MAX) e.milk=(e.milk??0)+1; }
@@ -395,14 +413,12 @@ export function action(s: GameState, e: Entity): string {
     }
     return 'La maceta está vacía. Equipa una semilla de mini árbol.';
   }
-  if(FRUIT_TREE_BY_ASSET[e.asset]&&(tool==='axe'||tool==='iron_axe')) return harvestFruitTree(s,e);
+  if(FRUIT_TREE_BY_ASSET[e.asset]&&(tool==='axe'||tool==='iron_axe')) {
+    if (fruitTreeStage(e, s) === 2) return harvestFruitTree(s, e);
+    return chopTree(s, e, tool);
+  }
   if(e.asset==='TREE'&&(tool==='axe'||tool==='iron_axe')) {
-    const need=tool==='iron_axe'?2:3;
-    if(e.stumpUntil!==undefined)return `Tocón: volverá a crecer en ${formatTime(e.stumpUntil-s.clock)}.`;
-    if(s.energy<2)return 'Necesitas energía. Visita la fuente.';
-    s.energy-=2;e.hits=(e.hits??0)+1;
-    if(e.hits>=need){e.hits=0;e.stumpUntil=s.clock+TREE_REGROW_MS;addItem(s,'wood',1);return '¡Has obtenido 1 madera T1!';}
-    return `Golpe ${e.hits}/${need}`;
+    return chopTree(s, e, tool);
   }
   if(e.asset==='FURNACE'&&tool==='wood') return addFurnaceWood(s,e);
   if(e.id==='stove'&&tool==='wood') {if(!consume(s,'wood'))return 'No tienes madera.';s.stoveWood++;if(s.stoveWood>=2){s.fireUntil=s.clock+300000;s.stoveWood=2;return '¡Cocina encendida durante 05:00!';}return 'Añade una madera más para encender la cocina.';}
@@ -598,6 +614,14 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
         e.miniTreeMatureAt = now;
         e.miniTreeReadyAt = now + MINI_TREE_PRODUCTION_MS;
       }
+    }
+  }
+  for (const e of s.entities) {
+    const type = FRUIT_TREE_BY_ASSET[e.asset];
+    if (type && e.removed) {
+      delete e.removed;
+      e.fruitTree ??= type;
+      e.stumpUntil = now + TREE_REGROW_MS;
     }
   }
   delete legacy.carpentryAt;

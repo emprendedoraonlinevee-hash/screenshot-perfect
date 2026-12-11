@@ -16,7 +16,7 @@ export function perchTrees(entities: Entity[]): PerchTarget[] {
       out.push({ id: e.id, x: e.x + e.w / 2, y: e.y + e.h - ASSETS.TREE.height + ASSETS.TREE.height * 0.15 });
       continue;
     }
-    if (e.asset !== 'APPLE_TREE') continue;
+    if (e.asset !== 'APPLE_TREE' || e.stumpUntil !== undefined) continue;
     const key = e.asset;
     const frames = FRUIT_TREE_FRAMES[key];
     const frame = frames[frames.length - 1];
@@ -234,10 +234,24 @@ export class Renderer {
       c.restore();return;
     }else if(FRUIT_TREE_BY_ASSET[e.asset]){
       // Árbol frutal: se dibuja solo su contenido opaco, con la base del tronco en la misma posición que la del T1.
-      const key=e.asset as keyof typeof FRUIT_TREE_FRAMES;const frames=FRUIT_TREE_FRAMES[key];
-      const stage=e.fruitTree?fruitTreeStage(e,s):0;const frame=frames[frames.length===1?0:stage]??frames[0];
-      if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);}
-      if(e.fruitTree&&stage<2)this.timer(c,e,formatTime(((stage===0?e.fruitTreeMatureAt:e.fruitTreeReadyAt)??s.clock)-s.clock),x+w/2,y-8,'#fff3d6');
+      if (e.stumpUntil !== undefined) {
+        const stump = this.images.get('TREE_STUMP');
+        const size = ASSETS.TREE_STUMP;
+        const baseY = y + h - FRUIT_TREE_BASE_INSET;
+        const drawX = x + w / 2 - size.width / 2;
+        const drawY = baseY - size.height;
+        if (stump?.complete && stump.naturalWidth) {
+          c.imageSmoothingEnabled = true;
+          c.imageSmoothingQuality = 'high';
+          c.drawImage(stump, drawX, drawY, size.width, size.height);
+        }
+        this.timer(c, e, formatTime(e.stumpUntil - s.clock), drawX + size.width / 2, drawY - 12, C.cream);
+      } else {
+        const key=e.asset as keyof typeof FRUIT_TREE_FRAMES;const frames=FRUIT_TREE_FRAMES[key];
+        const stage=e.fruitTree?fruitTreeStage(e,s):0;const frame=frames[frames.length===1?0:stage]??frames[0];
+        if(image?.complete&&image.naturalWidth&&frame){const [fx0,fy0,fx1,fy1]=frame;const sc=FRUIT_TREE_SCALE[key];const dw=(fx1-fx0)*sc,dh=(fy1-fy0)*sc;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,fx0,fy0,fx1-fx0,fy1-fy0,x+w/2-dw/2,y+h-FRUIT_TREE_BASE_INSET-dh,dw,dh);}
+        if(e.fruitTree&&stage<2)this.timer(c,e,formatTime(((stage===0?e.fruitTreeMatureAt:e.fruitTreeReadyAt)??s.clock)-s.clock),x+w/2,y-8,'#fff3d6');
+      }
     }else if(e.asset==='TREE'){
       // Árbol y tocón comparten escala y base; el tocón se coloca donde está su tronco dentro del árbol completo.
       const stumped=e.stumpUntil!==undefined;const sprite=stumped?this.images.get('TREE_STUMP'):image;const size=stumped?ASSETS.TREE_STUMP:ASSETS.TREE;

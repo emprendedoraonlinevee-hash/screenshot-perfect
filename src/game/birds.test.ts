@@ -169,6 +169,7 @@ describe("árboles que reciben pájaros", () => {
   it("excluye tocones y árboles eliminados", () => {
     const stump = { ...entity("tree2", "TREE", "Árbol", 100, 100, 104, 140, 0, 0, true), stumpUntil: 999 };
     const removed = { ...entity("apple2", "APPLE_TREE", "Manzano", 300, 100, 100, 100, 0, 0, true), removed: true };
-    expect(perchTrees([stump, removed])).toEqual([]);
+    const fruitStump = { ...entity("apple-stump", "APPLE_TREE", "Manzano", 500, 100, 100, 100, 0, 0, true), stumpUntil: 999 };
+    expect(perchTrees([stump, removed, fruitStump])).toEqual([]);
   });
 });

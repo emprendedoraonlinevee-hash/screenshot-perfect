@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entity } from './model';
 import { PLOT_SIZE } from '../config/assets';
-import { FRUIT_TREE_GROW_MS, FRUIT_TREE_MAX_HARVESTS, FRUIT_TREE_PRODUCTION_MS, fruitTreeStage, initFruitTree } from './model';
+import { FRUIT_TREE_FRUIT_COUNT, FRUIT_TREE_GROW_MS, FRUIT_TREE_PRODUCTION_MS, fruitTreeStage, initFruitTree } from './model';
 import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, ITEMS, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, MINI_TREE_FRUIT_COUNT, MINI_TREE_MAX_HARVESTS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 const carpentry=(id:string)=>entity(id,'CARPENTRY','Carpintería',300,400,100,100,80,24,true);
 const furnace=(id:string)=>entity(id,'FURNACE','Horno',300,400,100,100,80,24,true);
@@ -502,7 +502,7 @@ describe('Tienda de Marta: semillas y cosechas separadas',()=>{
   });
 });
 
-describe('árboles frutales: colocación, cosecha con hacha y límite', () => {
+describe('árboles frutales: colocación, cosecha y tala', () => {
   const tree = (asset: 'APPLE_TREE' | 'BANANA_TREE' | 'COCONUT_TREE'): Entity => ({ id: `${asset}-1`, asset, label: 'Árbol', x: 0, y: 0, w: 100, h: 140, fw: 90, fh: 24, solid: true, movable: false });
   it('el banano madura en 5 minutos y el manzano ya tiene frutos al colocarse', () => {
     const s = initialState(0);
@@ -523,19 +523,58 @@ describe('árboles frutales: colocación, cosecha con hacha y límite', () => {
     expect(fruitTreeStage(coconut, s)).toBe(1);
     expect(coconut.fruitTreeReadyAt).toBe(s.clock + FRUIT_TREE_PRODUCTION_MS);
   });
-  it('sin frutos listos el hacha no cosecha nada', () => {
+  it('sin frutos listos, el hacha golpea el árbol sin cosechar', () => {
     const s = initialState(0); s.energy = 10; s.selected = 'axe';
     const banana = tree('BANANA_TREE'); initFruitTree(banana, s);
-    expect(action(s, banana)).toMatch(/Aún no tiene frutos/);
+    expect(action(s, banana)).toBe('Golpe 1/3');
+    expect(banana.hits).toBe(1);
     expect(count(s, 'banana')).toBe(0);
   });
-  it('a la quinta cosecha el árbol se pudre y desaparece', () => {
+  it('los árboles frutales no tienen límite de cosechas', () => {
     const s = initialState(0); s.energy = 20; s.selected = 'axe';
     const apple = tree('APPLE_TREE'); initFruitTree(apple, s);
-    for (let i = 0; i < FRUIT_TREE_MAX_HARVESTS - 1; i++) { action(s, apple); s.clock = apple.fruitTreeReadyAt!; }
-    expect(apple.removed).toBeFalsy();
-    expect(action(s, apple)).toContain('se pudrió');
-    expect(apple.removed).toBe(true);
-    expect(count(s, 'apple')).toBe(FRUIT_TREE_MAX_HARVESTS * 2);
+    for (let i = 0; i < 6; i++) {
+      s.clock = apple.fruitTreeReadyAt!;
+      expect(action(s, apple)).toContain('Has cosechado 2 manzana');
+    }
+    expect(count(s, 'apple')).toBe(6 * FRUIT_TREE_FRUIT_COUNT);
+    expect(apple.removed).toBeUndefined();
+    expect(apple.stumpUntil).toBeUndefined();
+  });
+  it.each(['APPLE_TREE', 'BANANA_TREE', 'COCONUT_TREE'] as const)('%s se tala como el árbol T1 y vuelve a crecer', (asset) => {
+    const s = initialState(0); s.energy = 10; s.selected = 'axe';
+    const fruitTree = tree(asset); initFruitTree(fruitTree, s);
+    s.entities.push(fruitTree);
+    fruitTree.fruitTreeReadyAt = FRUIT_TREE_PRODUCTION_MS;
+    for (let i = 1; i < 3; i++) {
+      expect(action(s, fruitTree)).toBe(`Golpe ${i}/3`);
+    }
+    expect(action(s, fruitTree)).toContain('1 madera T1');
+    expect(fruitTree.removed).toBeUndefined();
+    expect(fruitTree.stumpUntil).toBe(TREE_REGROW_MS);
+    expect(fruitTreeStage(fruitTree, s)).toBe(0);
+    expect(action(s, fruitTree)).toMatch(/Tocón/);
+    expect(count(s, 'wood')).toBe(1);
+
+    updateTime(s, fruitTree.stumpUntil! - 1);
+    expect(fruitTree.stumpUntil).toBeDefined();
+    updateTime(s, fruitTree.stumpUntil!);
+    expect(fruitTree.stumpUntil).toBeUndefined();
+    expect(fruitTree.fruitTreeHarvestCount).toBe(0);
+    expect(fruitTreeStage(fruitTree, s)).toBe(2);
+    expect(action(s, fruitTree)).toContain('Has cosechado');
+  });
+  it('el hacha de hierro tala árboles frutales en dos golpes como en el T1', () => {
+    const s = initialState(0); s.energy = 4; s.selected = 'iron_axe';
+    const banana = tree('BANANA_TREE'); initFruitTree(banana, s);
+    expect(action(s, banana)).toBe('Golpe 1/2');
+    expect(action(s, banana)).toContain('1 madera T1');
+    expect(banana.stumpUntil).toBe(TREE_REGROW_MS);
+  });
+  it('restaura los frutales agotados de partidas anteriores como tocones', () => {
+    const apple = { ...tree('APPLE_TREE'), fruitTree: 'apple' as const, removed: true };
+    const migrated = normalizeState({ ...initialState(0), entities: [apple] }, 1000)!;
+    expect(migrated.entities[0]).toMatchObject({ stumpUntil: 1000 + TREE_REGROW_MS, fruitTree: 'apple' });
+    expect(migrated.entities[0]?.removed).toBeUndefined();
   });
 });
