@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entity } from './model';
+import { PLOT_SIZE } from '../config/assets';
 import { FRUIT_TREE_GROW_MS, FRUIT_TREE_MAX_HARVESTS, FRUIT_TREE_PRODUCTION_MS, fruitTreeStage, initFruitTree } from './model';
 import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, ITEMS, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, MINI_TREE_FRUIT_COUNT, MINI_TREE_MAX_HARVESTS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 const carpentry=(id:string)=>entity(id,'CARPENTRY','Carpintería',300,400,100,100,80,24,true);
@@ -8,9 +9,9 @@ describe('Sunville rules',()=>{
   it('starts with a permanent hand and exactly five hotbar spaces',()=>{const s=initialState(0);expect(s.hotbar).toEqual(['hand',null,null,null,null]);expect(s.entities.filter(e=>e.id.startsWith('plot'))).toHaveLength(4);});
   it('splits identical items into stacks no larger than 99',()=>{const s=initialState(0);addItem(s,'wheat',205);expect(stacks(s,'wheat')).toEqual([99,99,7]);});
   it('removes consumed items from cursor and hotbar',()=>{const s=initialState(0);addItem(s,'strawberry_seed',1);s.selected='strawberry_seed';consume(s,'strawberry_seed');expect(s.selected).toBeNull();expect(s.hotbar).not.toContain('strawberry_seed');});
-  it('snaps plots edge to edge vertically, stacking below and above, within 15 pixels',()=>{const top=entity('plotA','PLOT_EMPTY','Parcela',420,465,56,56,0,0,true);const below=entity('plotB','PLOT_EMPTY','Parcela',421,519,56,56,0,0,true);expect(magneticSnap(below,[top])).toEqual({x:420,y:521});const above=entity('plotC','PLOT_EMPTY','Parcela',421,411,56,56,0,0,true);expect(magneticSnap(above,[top])).toEqual({x:420,y:409});above.y=390;expect(magneticSnap(above,[top])).toEqual({x:421,y:390});});
-  it('a plot dropped exactly on top of another is rejected and never overlaps',()=>{const s=initialState(1000);const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,56,0,0,true);const dropped=entity('plotB','PLOT_EMPTY','Parcela',330,400,56,56,0,0,true);s.entities=[p,dropped];expect(canPlace(s,{...dropped,...magneticSnap(dropped,[p])})).toBe(false);});
-  it('only plots snap to a neighboring edge within 15 pixels',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400,56,56,0,0,true);const near=entity('plotB','PLOT_EMPTY','Parcela',358,400,56,56,0,0,true);expect(magneticSnap(near,[p])).toEqual({x:356,y:400});near.x=375;expect(magneticSnap(near,[p]).x).toBe(375);expect(magneticSnap({...near,id:'tree'},[p]).x).toBe(375);});
+  it('snaps plots edge to edge vertically, stacking below and above, within 15 pixels',()=>{const top=entity('plotA','PLOT_EMPTY','Parcela',420,465, PLOT_SIZE, PLOT_SIZE, 0, 0, true);const below=entity('plotB','PLOT_EMPTY','Parcela',421,519, PLOT_SIZE, PLOT_SIZE, 0, 0, true);expect(magneticSnap(below,[top])).toEqual({x:420,y:513});const above=entity('plotC','PLOT_EMPTY','Parcela',421,411, PLOT_SIZE, PLOT_SIZE, 0, 0, true);expect(magneticSnap(above,[top])).toEqual({x:420,y:417});above.y=390;expect(magneticSnap(above,[top])).toEqual({x:421,y:390});});
+  it('a plot dropped exactly on top of another is rejected and never overlaps',()=>{const s=initialState(1000);const p=entity('plotA','PLOT_EMPTY','Parcela',300,400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);const dropped=entity('plotB','PLOT_EMPTY','Parcela',330,400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);s.entities=[p,dropped];expect(canPlace(s,{...dropped,...magneticSnap(dropped,[p])})).toBe(false);});
+  it('only plots snap to a neighboring edge within 15 pixels',()=>{const p=entity('plotA','PLOT_EMPTY','Parcela',300,400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);const near=entity('plotB','PLOT_EMPTY','Parcela',358,400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);expect(magneticSnap(near,[p])).toEqual({x:348,y:400});near.x=375;expect(magneticSnap(near,[p]).x).toBe(375);expect(magneticSnap({...near,id:'tree'},[p]).x).toBe(375);});
   it('collides with bases, not the canopy, and permits art outside island edges',()=>{const s=initialState(0);const tree=entity('tree','TREE','Roble',55,100,100,140,24,24,true);expect(footprint(tree)).toEqual({x:93,y:216,w:24,h:24});expect(canPlace(s,{...tree,x:65})).toBe(true);s.player={x:225,y:300};movePlayer(s,10,0);expect(s.player.x).toBe(235);});
   it('keeps the house interaction footprint unchanged for its taller sprite',()=>{const house=initialState(0).entities.find(e=>e.id==='house')!;expect(footprint(house)).toEqual({x:415,y:340,w:150,h:46});expect(house.y+house.h).toBe(386);});
   it('grants seeds once, moves to watering only after four plantings, and grows in exactly 60 seconds',()=>{const s=initialState(0);talk(s,'beto').apply();talk(s,'beto').apply();expect(count(s,'strawberry_seed')).toBe(4);const plots=s.entities.filter(e=>e.id.startsWith('plot'));s.selected='strawberry_seed';for(const p of plots)action(s,p);expect(questProgress(s)).toBe(4);talk(s,'beto').apply();expect(s.quest).toBe(2);s.selected='water';for(const p of plots)action(s,p);expect(s.water).toBe(16);updateTime(s,59999);expect(ready(plots[0]!,s)).toBe(false);updateTime(s,60000);expect(ready(plots[0]!,s)).toBe(true);talk(s,'beto').apply();expect(s.quest).toBe(3);expect(count(s,'scissors')).toBe(1);});
@@ -167,7 +168,7 @@ describe('semillas de mini árboles', () => {
     ['coffee_seed', 'coffee'],
   ] as const)('%s crece en una maceta y devuelve su fruto correcto', (seed, tree) => {
       const s = initialState(0);
-      const plot = entity('plot-mini-tree', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
+      const plot = entity('plot-mini-tree', 'PLOT_EMPTY', 'Parcela', 300, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
       addItem(s, seed, 1); s.selected = seed;
       expect(action(s, plot)).toBe('Necesitas una maceta');
       expect(count(s, seed)).toBe(1);
@@ -245,20 +246,20 @@ describe('semillas de mini árboles', () => {
     const pot = entity('potA', 'WOODEN_POT', 'Maceta', 300, 400, 64, 58.31, 50, 24, true);
     const nearPot = entity('potB', 'WOODEN_POT', 'Maceta', 365, 402, 64, 58.31, 50, 24, true);
     expect(magneticPotSnap(nearPot, [pot])).toEqual({ x: 364, y: 400 });
-    expect(magneticPotSnap(nearPot, [entity('plot', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true)])).toEqual({ x: 365, y: 402 });
+    expect(magneticPotSnap(nearPot, [entity('plot', 'PLOT_EMPTY', 'Parcela', 300, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true)])).toEqual({ x: 365, y: 402 });
     expect(magneticSnap(nearPot, [pot])).toEqual({ x: 365, y: 402 });
   });
 });
 
 describe('imán de parcelas en los 4 lados', () => {
-  const base = () => entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
-  const plot = (id: string, x: number, y: number) => entity(id, 'PLOT_EMPTY', 'Parcela', x, y, 56, 56, 0, 0, true);
+  const base = () => entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
+  const plot = (id: string, x: number, y: number) => entity(id, 'PLOT_EMPTY', 'Parcela', x, y, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
   it('encaja a la izquierda, derecha, arriba y abajo, borde con borde', () => {
     const p = base();
-    expect(magneticSnap(plot('plotG', 249, 402), [p]).x).toBe(244);
-    expect(magneticSnap(plot('plotG', 353, 402), [p]).x).toBe(356);
-    expect(magneticSnap(plot('plotG', 302, 346), [p]).y).toBe(344);
-    expect(magneticSnap(plot('plotG', 302, 453), [p]).y).toBe(456);
+    expect(magneticSnap(plot('plotG', 249, 402), [p]).x).toBe(252);
+    expect(magneticSnap(plot('plotG', 353, 402), [p]).x).toBe(348);
+    expect(magneticSnap(plot('plotG', 302, 346), [p]).y).toBe(352);
+    expect(magneticSnap(plot('plotG', 302, 453), [p]).y).toBe(448);
   });
   it('no encaja a 15 px o más', () => {
     const p = base();
@@ -267,7 +268,7 @@ describe('imán de parcelas en los 4 lados', () => {
   it('nunca se superpone con otra parcela', () => {
     const a = base(), b = plot('b', 300, 452);
     const snapped = magneticSnap(plot('plotG', 302, 349), [a, b]);
-    const overlapsA = snapped.x < a.x+a.w && snapped.x+56 > a.x && snapped.y < a.y+a.h && snapped.y+48 > a.y;
+    const overlapsA = snapped.x < a.x+a.w && snapped.x+48 > a.x && snapped.y < a.y+a.h && snapped.y+48 > a.y;
     expect(overlapsA).toBe(false);
   });
 });
@@ -319,7 +320,7 @@ describe('molino, maíz y comida de animales', () => {
   });
   it('el maíz se planta en una parcela y se cosecha al inventario', () => {
     const s = initialState(0);
-    const plot = entity('plotZ', 'PLOT_EMPTY', 'Parcela', 420, 465, 56, 56, 0, 0, true);
+    const plot = entity('plotZ', 'PLOT_EMPTY', 'Parcela', 420, 465, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
     addItem(s, 'corn_seed', 1); s.selected = 'corn_seed';
     action(s, plot);
     expect(plot.crop).toBe('corn');
@@ -388,33 +389,33 @@ describe('cámara de la casa', () => {
 
 // Blindaje del sistema de parcelas (ver README, "Sistema de parcelas"). No relajar estas reglas sin revisar el README.
 describe('sistema de parcelas blindado', () => {
-  it('todas las parcelas iniciales son movibles, no sólidas y de 56×56', () => {
+  it('todas las parcelas iniciales son movibles, no sólidas y de 48×48', () => {
     const s = initialState(0);
     const plots = s.entities.filter(e => e.id.startsWith('plot'));
     expect(plots.length).toBe(4);
-    for (const p of plots) { expect(p.movable).toBe(true); expect(p.solid).toBe(false); expect(p.fw).toBe(0); expect(p.w).toBe(56); expect(p.h).toBe(56); }
+    for (const p of plots) { expect(p.movable).toBe(true); expect(p.solid).toBe(false); expect(p.fw).toBe(0); expect(p.w).toBe(PLOT_SIZE); expect(p.h).toBe(PLOT_SIZE); }
   });
   it('cualquier posición a menos de 15 px de un lado queda alineada en los dos ejes', () => {
-    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, 56, 56, 0, 0, true);
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
     for (let d = -14; d <= 14; d++) {
-      const right = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 456 + d, 400 + d, 56, 56, 0, 0, true), [p]);
-      expect(right).toEqual({ x: 456, y: 400 });
-      const left = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 344 + d, 400 + d, 56, 56, 0, 0, true), [p]);
-      expect(left).toEqual({ x: 344, y: 400 });
-      const below = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 456 + d, 56, 56, 0, 0, true), [p]);
-      expect(below).toEqual({ x: 400, y: 456 });
-      const above = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 344 + d, 56, 56, 0, 0, true), [p]);
-      expect(above).toEqual({ x: 400, y: 344 });
+      const right = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 448 + d, 400 + d, PLOT_SIZE, PLOT_SIZE, 0, 0, true), [p]);
+      expect(right).toEqual({ x: 448, y: 400 });
+      const left = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 352 + d, 400 + d, PLOT_SIZE, PLOT_SIZE, 0, 0, true), [p]);
+      expect(left).toEqual({ x: 352, y: 400 });
+      const below = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 448 + d, PLOT_SIZE, PLOT_SIZE, 0, 0, true), [p]);
+      expect(below).toEqual({ x: 400, y: 448 });
+      const above = magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 400 + d, 352 + d, PLOT_SIZE, PLOT_SIZE, 0, 0, true), [p]);
+      expect(above).toEqual({ x: 400, y: 352 });
     }
   });
   it('una parcela que toca por un lado se alinea en el otro eje aunque esté desplazada más de 15 px', () => {
-    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, 56, 56, 0, 0, true);
-    expect(magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 420, 457, 56, 56, 0, 0, true), [p])).toEqual({ x: 400, y: 456 });
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 400, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
+    expect(magneticSnap(entity('plotB', 'PLOT_EMPTY', 'Parcela', 420, 457, PLOT_SIZE, PLOT_SIZE, 0, 0, true), [p])).toEqual({ x: 400, y: 448 });
   });
   it('la colocación exactamente encima de otra parcela se rechaza', () => {
     const s = initialState(1000);
-    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true);
-    s.entities = [p, entity('plotB', 'PLOT_EMPTY', 'Parcela', 300, 400, 56, 56, 0, 0, true)];
+    const p = entity('plotA', 'PLOT_EMPTY', 'Parcela', 300, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
+    s.entities = [p, entity('plotB', 'PLOT_EMPTY', 'Parcela', 300, 400, PLOT_SIZE, PLOT_SIZE, 0, 0, true)];
     expect(canPlace(s, s.entities[1]!)).toBe(false);
   });
 });
@@ -422,7 +423,7 @@ describe('sistema de parcelas blindado', () => {
 describe('fases de los cultivos', () => {
   it('brote sin riego, brote hasta la mitad, crecido después y cosecha al terminar', () => {
     const s = initialState(0);
-    const e = entity('plot0', 'PLOT_EMPTY', 'Parcela', 420, 465, 56, 56, 0, 0, true);
+    const e = entity('plot0', 'PLOT_EMPTY', 'Parcela', 420, 465, PLOT_SIZE, PLOT_SIZE, 0, 0, true);
     e.crop = 'strawberry';
     expect(cropStage(e, s)).toBe(0);
     e.watered = true; e.readyAt = s.clock + CROP_GROW_MS;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, PLOT_CROP_REF_PX, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
-import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
+import { plotsInDrawOrder, Renderer } from "./renderer";
 import { initFruitTree, type Entity } from "./model";
 
 function createContext() {
@@ -232,8 +232,7 @@ describe("Plot planting visuals", () => {
 
     renderer.drawEntity(context, plot, state, 0);
 
-    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
-    expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, art.x, art.y, art.w, art.h);
+    expect(context.drawImage).toHaveBeenCalledWith(image, 39, 39, 816, 816, plot.x, plot.y, plot.w, plot.h);
     const calls = (context.drawImage as unknown as { mock: { calls: unknown[][]; invocationCallOrder: number[] } });
     const cropIndex = calls.mock.calls.findIndex((args) => args[0] === sheet);
     expect(cropIndex).toBeGreaterThan(-1);
@@ -247,7 +246,6 @@ describe("Plot planting visuals", () => {
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
-    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
     const crops = ["strawberry", "carrot", "wheat", "corn"] as const;
     for (const crop of crops) {
       const row = CROP_ROW[crop];
@@ -268,16 +266,16 @@ describe("Plot planting visuals", () => {
         const scale = CROP_SCALE * phaseScale;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect(dw).toBeCloseTo((x1 - x0) * scale, 5);
-        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * scale).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + plot.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y[row]![stage]! - y0) * scale).toBeCloseTo(plot.y + plot.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
     }
 
     // Mature strawberry is reduced to 75% of its regular crop scale.
     const [fx0, , fx1] = CROP_FRAMES[0]![2]!;
-    const share = ((fx1 - fx0) * CROP_SCALE * CROP_STRAWBERRY_HARVEST_SCALE) / ASSETS.PLOT_EMPTY.width;
+    const share = ((fx1 - fx0) * CROP_SCALE * CROP_STRAWBERRY_HARVEST_SCALE) / PLOT_CROP_REF_PX;
     expect(share).toBeCloseTo(1.1 * CROP_STRAWBERRY_HARVEST_SCALE, 5);
-    expect(share * ASSETS.PLOT_EMPTY.width).toBeLessThan(plot.w * PLOT_DRAW_SCALE);
+    expect(share * PLOT_CROP_REF_PX).toBeLessThan(plot.w);
   });
 
   it("anchors all 12 new crop phases at the plot center", () => {
@@ -287,7 +285,6 @@ describe("Plot planting visuals", () => {
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
-    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
 
     for (const crop of ["lettuce", "tomato", "blueberry", "pumpkin"] as const) {
       const row = CROP_ROW[crop];
@@ -306,15 +303,15 @@ describe("Plot planting visuals", () => {
         const [x0, y0, x1, y1] = CROP_FRAMES_2[row]![stage]!;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect(dw).toBeCloseTo((x1 - x0) * CROP_SCALE_2, 5);
-        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + plot.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y_2[row]![stage]! - y0) * CROP_SCALE_2).toBeCloseTo(plot.y + plot.h / 2 + CROP_DRAW_OFFSET_Y, 5);
         if (crop === "pumpkin" && stage === 2) expect(CROP_BASE_Y_2[row]![stage]).toBe(964);
       }
     }
     const widestFrame = Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
-    const share = (widestFrame * CROP_SCALE_2) / ASSETS.PLOT_EMPTY.width;
+    const share = (widestFrame * CROP_SCALE_2) / PLOT_CROP_REF_PX;
     expect(share).toBeCloseTo(1.1, 5);
-    expect(share * ASSETS.PLOT_EMPTY.width).toBeGreaterThan(plot.w * PLOT_DRAW_SCALE);
+    expect(share * PLOT_CROP_REF_PX).toBeGreaterThan(plot.w);
   });
 
   it("anchors all 12 third-sheet crop phases at the plot center", () => {
@@ -324,7 +321,6 @@ describe("Plot planting visuals", () => {
     const state = initialState(0);
     const plot = state.entities.find((entity) => entity.id === "plot0");
     if (!plot) throw new Error("Missing plot0 in initial state");
-    const art = plotArtRect(plot.x, plot.y, plot.w, plot.h);
 
     for (const crop of ["potato", "grape", "sugar_cane", "pepper"] as const) {
       const row = CROP_ROW[crop];
@@ -345,13 +341,13 @@ describe("Plot planting visuals", () => {
         const scale = CROP_SCALE_3 * (stage === 2 ? 0.9 : 1) * typeScale;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect(dw).toBeCloseTo((x1 - x0) * scale, 5);
-        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(art.x + art.w / 2, 5);
-        expect((dy ?? 0) + (CROP_BASE_Y_3[row]![stage]! - y0) * scale).toBeCloseTo(art.y + art.h / 2 + CROP_DRAW_OFFSET_Y, 5);
+        expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(plot.x + plot.w / 2, 5);
+        expect((dy ?? 0) + (CROP_BASE_Y_3[row]![stage]! - y0) * scale).toBeCloseTo(plot.y + plot.h / 2 + CROP_DRAW_OFFSET_Y, 5);
       }
     }
 
     const widestFrame = Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
-    expect((widestFrame * CROP_SCALE_3) / ASSETS.PLOT_EMPTY.width).toBeCloseTo(1.1, 5);
+    expect((widestFrame * CROP_SCALE_3) / PLOT_CROP_REF_PX).toBeCloseTo(1.1, 5);
   });
 });
 
@@ -410,16 +406,6 @@ describe("Plot draw order", () => {
     expect(bases).toEqual([...bases].sort((a, b) => a - b));
     expect(ordered.every((entity) => entity.id.startsWith("plot"))).toBe(true);
     expect(ordered.length).toBe(plots.length);
-  });
-});
-
-describe("plot art size", () => {
-  it("draws the plot art smaller than its logical box, centered on it", () => {
-    const a = plotArtRect(100, 200, 56, 56);
-    expect(a.w).toBeCloseTo(56 * PLOT_DRAW_SCALE, 5);
-    expect(a.h).toBeCloseTo(56 * PLOT_DRAW_SCALE, 5);
-    expect(a.x + a.w / 2).toBeCloseTo(100 + 28, 5);
-    expect(a.y + a.h / 2).toBeCloseTo(200 + 28, 5);
   });
 });
 

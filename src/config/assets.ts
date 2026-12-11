@@ -23,6 +23,10 @@ export const FRUIT_TREE_SCALE: Record<FruitTreeAsset, number> = {
   COCONUT_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
 };
 
+/** Lado de la caja lógica de una parcela. Hitbox, imán, solape y dibujo usan este valor. */
+export const PLOT_SIZE = 48;
+/** Tamaño con el que se midieron los cultivos: se mantiene aunque la parcela cambie. */
+export const PLOT_CROP_REF_PX = 56;
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
@@ -37,7 +41,7 @@ export const ASSETS = {
   // Así el tocón ocupa el mismo sitio que la base del árbol.
   // Parcela: marco de madera oscuro (parcela_v2.png, 894 px). Se recorta el marco interior (39–855 px), donde el borde ya es opaco, para que al escalarlo a 56×48 no quede ninguna franja semitransparente entre parcelas.
   // Parcela cuadrada, como su PNG (816×816 px de marco): 56×56 para no deformar el arte y que el imán use el tamaño real.
-  PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: 56, height: 56 },
+  PLOT_EMPTY: { url: '/assets/parcela_v2.png', width: PLOT_SIZE, height: PLOT_SIZE },
   // Hojas de cultivos: 3 columnas (brote, crecido, cosecha) × 4 filas. Recortes en CROP_FRAMES*.
   CULTIVOS: { url: '/assets/cultivos/cultivos_sheet_1.png', width: 1024 / 3, height: 256 },
   CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
@@ -99,8 +103,6 @@ export type AssetKey = keyof typeof ASSETS;
 export const TREE_STUMP_OFFSET_PX = 249;
 /** Marco exterior de la parcela dentro de parcela_v2.png (sx, sy, sw, sh). */
 export const PLOT_FRAME_PX = { x: 39, y: 39, w: 816, h: 816 };
-/** Escala visual del PNG de la parcela respecto a su caja lógica (solo dibujo; el hitbox no cambia). */
-export const PLOT_DRAW_SCALE = 0.85;
 // Recorte del contenido de cada cultivo en la hoja (x0, y0, x1, y1). Filas: tipo de cultivo; columnas: fase (0 brote, 1 crecido, 2 cosecha). Medido por píxeles de la hoja.
 export const CROP_FRAMES: readonly (readonly (readonly [number, number, number, number])[])[] = [
   [[150, 119, 208, 185], [439, 78, 577, 207], [738, 50, 937, 238]],   // 0 fresa
@@ -176,9 +178,9 @@ export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2' | 'CUL
   potato: 'CULTIVOS_3', grape: 'CULTIVOS_3', sugar_cane: 'CULTIVOS_3', pepper: 'CULTIVOS_3',
 };
 // El cultivo más ancho de cada hoja ocupa 110 % del ancho lógico de la parcela y sobresale del marco.
-export const CROP_SCALE = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
-export const CROP_SCALE_2 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
-export const CROP_SCALE_3 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_SCALE = (1.1 * PLOT_CROP_REF_PX) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_SCALE_2 = (1.1 * PLOT_CROP_REF_PX) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
+export const CROP_SCALE_3 = (1.1 * PLOT_CROP_REF_PX) / Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
 // Individual scales keep every mature canopy wider than the pot; MINI_TREE_BASE_Y preserves root alignment.
 export const MINI_TREE_SCALE: Record<keyof typeof MINI_TREE_ROW, number> = {
   sunflower: 0.46, olive: 0.30, cacao: 0.30, coffee: 0.31,

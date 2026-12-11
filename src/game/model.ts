@@ -1,4 +1,4 @@
-import { footprintWidth, type AssetKey } from '../config/assets';
+import { footprintWidth, PLOT_SIZE, type AssetKey } from '../config/assets';
 export type Scene = 'SPECK_EXTERIOR' | 'HOUSE_INTERIOR' | 'HOUSE_UPPER_INTERIOR' | 'SUNVILLE' | 'MARKET_INTERIOR' | 'PET_SHOP_INTERIOR' | 'BANK_INTERIOR';
 export type Item = 'hand' | 'strawberry_seed' | 'wheat_seed' | 'water' | 'scissors' | 'axe' | 'wood' | 'strawberry' | 'wheat' | 'flour' | 'egg' | 'cake' | 'mine_kit' | 'coal_kit' | 'gold_kit' | 'void_kit' | 'coal' | 'gold_ore' | 'voidtonium' | 'pickaxe' | 'metal' | 'furnace' | 'carpentry' | 'coop' | 'iron_axe' | 'gold_ingot' | 'steel' | 'milk' | 'chicken' | 'cow' | 'pig' | 'cow_food' | 'pig_food' | 'chicken_food' | 'corn' | 'corn_seed' | 'carrot' | 'carrot_seed' | 'lettuce' | 'lettuce_seed' | 'tomato' | 'tomato_seed' | 'blueberry' | 'blueberry_seed' | 'pumpkin' | 'pumpkin_seed' | 'potato' | 'potato_seed' | 'grape' | 'grape_seed' | 'sugar_cane' | 'sugar_cane_seed' | 'pepper' | 'pepper_seed' | 'sunflower_seed' | 'olive_seed' | 'cacao_seed' | 'coffee_seed' | 'sunflower' | 'olive' | 'cacao' | 'coffee' | 'metal_screw' | 'wooden_pot' | 'plank' | 'ingot' | 'apple_tree' | 'banana_tree' | 'coconut_tree' | 'apple' | 'banana' | 'coconut';
 export type Crop = 'strawberry' | 'wheat' | 'corn' | 'carrot' | 'lettuce' | 'tomato' | 'blueberry' | 'pumpkin' | 'potato' | 'grape' | 'sugar_cane' | 'pepper';
@@ -118,7 +118,7 @@ export const ORDER_CATALOG: OrderTemplate[] = [
   { npc: 'Rita', text: 'Para el horno nuevo del pueblo: 1 acero.', items: [['steel', 1]], gold: 260, xp: 80 },
 ];
 export function initialState(now = Date.now()): GameState {
-  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * 56, 465 + Math.floor(i / 2) * 56, 56, 56, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
+  return { version: 1, avatar: null, name: 'Viajero', scene: 'SPECK_EXTERIOR', player: { x: 560, y: 575 }, entities: [entity('house', 'HOUSE', 'Tu casa', 405, 230, 170, 156, 150, 46), entity('tree1', 'TREE', 'Roble T1', 190, 280, 100, 140, 24, 24, true), entity('tree2', 'TREE', 'Roble T1', 790, 360, 100, 140, 24, 24, true), ...[0,1,2,3].map(i => entity(`plot${i}`, 'PLOT_EMPTY', 'Parcela T1', 420 + (i % 2) * PLOT_SIZE, 465 + Math.floor(i / 2) * PLOT_SIZE, PLOT_SIZE, PLOT_SIZE, 0, 0, true)), entity('beto', 'NPC_BETO', 'Beto', 680, 437, 32, 48, 32, 24)], inventory: { hand: 1 }, hotbar: ['hand', null, null, null, null], selected: 'hand', quest: 1, accepted: false, gold: 0, xp: 0, energy: 100, water: 20, planted: 0, watered: 0, harvested: 0, stoveWood: 0, fireUntil: 0, cookAt: 0, millAt: 0, millRecipe: 'flour', miningLevel: 1, bank: 0, orders: 0, board: [], boardTimers: [], boardSeq: 0, remotePlayers: [], clock: now, log: ['¡Tu nueva aventura está a punto de comenzar!'] };
 }
 // Posición inicial de la cocina en la casa: base sobre el suelo de madera (y=590), a la izquierda del centro.
 export const STOVE_HOME = { x: 343, y: 436 };
@@ -601,7 +601,7 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
   if (inv['feed']) { inv['cow_food'] = (inv['cow_food'] ?? 0) + inv['feed']; delete inv['feed']; }
   s.hotbar = s.hotbar.map(i => ((i as string) === 'feed' ? 'cow_food' : i)) as GameState['hotbar'];
   // Parcelas caminables (suelo) y NPC con caja sólida; también se corrige en guardados antiguos.
-  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = 0; e.fh = 0; e.solid = false; e.w = 56; e.h = 56; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
+  for (const e of s.entities) { if (e.id.startsWith('plot')) { e.fw = 0; e.fh = 0; e.solid = false; e.w = PLOT_SIZE; e.h = PLOT_SIZE; } if (e.asset.startsWith('NPC_')) { e.fw = 32; e.fh = 24; e.solid = true; } }
   return s;
 }
 

@@ -29,16 +29,16 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 ### Archivos
 
-- `src/game/model.ts`: `magneticSnap` (imán), `canPlace` (rechazo por solape entre parcelas) y `normalizeState` (migración a 56×56).
-- `src/config/assets.ts`: `PLOT_EMPTY` (56×56), `PLOT_FRAME_PX` y las hojas de cultivos `CULTIVOS` (fresa, zanahoria, trigo y maíz), `CULTIVOS_2` (lechuga, tomate, arándanos y calabaza) y `CULTIVOS_3` (papas, uvas, caña de azúcar y pimientos). Cada hoja tiene 3 fases por fila, recortadas y ancladas en sus tablas `CROP_FRAMES*` / `CROP_BASE_Y*`.
-- `src/game/renderer.ts`: dibuja el PNG recortado dentro de la caja de la parcela (rama `e.id.startsWith('plot')`). El PNG se dibuja al `PLOT_DRAW_SCALE` (85 %) de la caja y centrado en ella (`plotArtRect`); el imán, el solape y el hitbox siguen usando la caja lógica completa de 56×56, y el anclaje del cultivo usa esa misma caja visual.
+- `src/game/model.ts`: `magneticSnap` (imán), `canPlace` (rechazo por solape entre parcelas) y `normalizeState` (migración a `PLOT_SIZE`, 48×48).
+- `src/config/assets.ts`: `PLOT_SIZE` (48), `PLOT_EMPTY`, `PLOT_FRAME_PX` y las hojas de cultivos `CULTIVOS` (fresa, zanahoria, trigo y maíz), `CULTIVOS_2` (lechuga, tomate, arándanos y calabaza) y `CULTIVOS_3` (papas, uvas, caña de azúcar y pimientos). Cada hoja tiene 3 fases por fila, recortadas y ancladas en sus tablas `CROP_FRAMES*` / `CROP_BASE_Y*`.
+- `src/game/renderer.ts`: dibuja el PNG completo dentro de la caja de la parcela (rama `e.id.startsWith('plot')`). Imán, solape, hitbox y dibujo usan la misma caja de `PLOT_SIZE` × `PLOT_SIZE`.
 - `src/game/engine.ts`: fantasma al mover, conversión de coordenadas con `world()` y colocación en `click()`.
 - `src/game/model.test.ts`: bloques `imán de parcelas en los 4 lados` y `sistema de parcelas blindado`.
 
 ### Reglas que no se rompen
 
 1. **Identidad.** El id de una parcela empieza por `plot` (`plot0`, `plot1`…). El imán, el solape y el dibujo se basan en ese prefijo. Un id distinto no se alinea.
-2. **Tamaño.** La caja lógica mide 56×56, igual que el marco cuadrado del PNG. Las distancias se miden entre bordes de esa caja, y esa caja coincide con el borde exterior del marco. Si cambias el PNG, mantén el marco cuadrado y recalcula `PLOT_FRAME_PX` para que el marco exterior ocupe exactamente la caja (hoy: `x 39, y 39, w 816, h 816` sobre un PNG de 894×894).
+2. **Tamaño.** La caja lógica mide `PLOT_SIZE` × `PLOT_SIZE` (48 × 48). El marco cuadrado del PNG ocupa esa caja: las distancias se miden entre sus bordes, y el marco exterior coincide con el borde de la caja. Si cambias el PNG, mantén el marco cuadrado y recalcula `PLOT_FRAME_PX` (hoy: `x 39, y 39, w 816, h 816` sobre un PNG de 894×894).
 3. **Movimiento.** Las parcelas son movibles (`movable: true`), con `fw: 0`, `fh: 0` y `solid: false`. Nunca bloquean al jugador ni a otros objetos.
 4. **Imán.** `SNAP_PX = 15` unidades de mundo. Esto implica:
    - Lado a lado a menos de 15 px: se alinea borde con borde en X e Y, por los cuatro lados.
@@ -48,17 +48,17 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 5. **Rechazo.** `canPlace` rechaza solo el solape exacto entre parcelas. No rechaza por sólidos ni por posición dentro de la isla.
 6. **Coordenadas.** El imán trabaja con coordenadas absolutas del mundo (`engine.world()`). Nunca usa coordenadas de pantalla ni de cámara.
 7. **Dibujo y Y-sorting.** Las parcelas se ordenan por su base (`y + h`), de la más alta a la más baja (`plotsInDrawOrder`). Cada parcela dibuja su marco y luego su cultivo. Así un cultivo de una parcela de abajo puede tapar el marco de la parcela de arriba. Los cultivos pueden sobresalir visualmente del marco; esto no modifica ni recorta su caja lógica. Solo la fresa madura aplica `CROP_STRAWBERRY_HARVEST_SCALE` (0.75), la caña de azúcar `CROP_SUGAR_CANE_SCALE` (0.85) y la fase de cosecha de la hoja 3 `CROP_PHASE_SCALE_3` (0.9); las otras fases mantienen su escala.
-8. **Regla de centrado de cultivos:** El ancla vertical de cada cultivo es `ay`, el centro geométrico de la caja visual de la parcela (`plotArtRect`, al 85 % y centrada en la caja lógica de 56×56, es decir, el centro del PNG). La base visual del tallo, raíz o fruto de cada fase queda `CROP_DRAW_OFFSET_Y` (12 px) por debajo de `ay`. `CROP_BASE_Y`, `CROP_BASE_Y_2` y `CROP_BASE_Y_3` en `src/config/assets.ts` definen el anclaje vertical por cultivo y fase, y `drawCrop` lo escala desde la hoja al centro común. La fresa madura se ancla al tallo, no a las bayas colgantes; la calabaza madura, al pie del fruto y no a las hojas inferiores. No cambiar estos anclajes sin una revisión visual previa.
-9. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y 56×56 en toda parcela guardada, así las partidas antiguas se alinean igual.
+8. **Regla de centrado de cultivos:** El ancla vertical de cada cultivo es `ay`, el centro geométrico de la parcela (`x + w/2`, `y + h/2`, es decir, el centro del PNG). La base visual del tallo, raíz o fruto de cada fase queda `CROP_DRAW_OFFSET_Y` (12 px) por debajo de `ay`. `CROP_BASE_Y`, `CROP_BASE_Y_2` y `CROP_BASE_Y_3` en `src/config/assets.ts` definen el anclaje vertical por cultivo y fase. Los cultivos se escalan con `PLOT_CROP_REF_PX` (56), así que su tamaño no cambia al reducir la parcela. La fresa madura se ancla al tallo, no a las bayas colgantes; la calabaza madura, al pie del fruto y no a las hojas inferiores. No cambiar estos anclajes sin una revisión visual previa.
+9. **Guardado.** `normalizeState` fuerza `fw`, `fh`, `solid` y `PLOT_SIZE` en toda parcela guardada, así las partidas antiguas se alinean igual.
 
 ### Cómo añadir un tipo nuevo (T1–T4 u otro)
 
-- Crea la entidad con `entity('plotX', 'ASSET', 'Nombre', x, y, 56, 56, 0, 0, true)`.
-- En `ASSETS` define el asset con `width: 56, height: 56`.
+- Crea la entidad con `entity('plotX', 'ASSET', 'Nombre', x, y, PLOT_SIZE, PLOT_SIZE, 0, 0, true)`.
+- En `ASSETS` define el asset con `width: PLOT_SIZE, height: PLOT_SIZE`.
 - Usa una imagen cuadrada con marco y un recorte `PLOT_FRAME_PX` propio, dibujado como en `renderer.ts`.
 - No escribas lógica de alineación nueva. Usa `magneticSnap` y `canPlace`.
 - Añade al menos un test de alineación para el nuevo tipo, como los del bloque `sistema de parcelas blindado`.
-- Tamaños distintos de 56×56 no están probados. No los mezcles sin tests nuevos.
+- Tamaños distintos de `PLOT_SIZE` no están probados. No los mezcles sin tests nuevos.
 
 ### Qué no hacer
 
