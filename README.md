@@ -88,7 +88,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 ## Árboles frutales (manzano, banano y coco)
 
-- Se compran a Luis como objetos colocables (`apple_tree`, `banana_tree`, `coconut_tree`) y se colocan directamente en el suelo, como el árbol T1. No usan macetas ni semillas.
+- Se compran a Marta como objetos colocables (`apple_tree`, `banana_tree`, `coconut_tree`) y se colocan directamente en el suelo, como el árbol T1. No usan macetas ni semillas.
 - Su sprite se recorta a su caja opaca (`FRUIT_TREE_FRAMES`). La base del tronco es la fila inferior de esa caja y queda sobre la línea del suelo (`y + h`). Todos se dibujan con la altura de `FRUIT_TREE_DRAW_HEIGHT` (140 px, igual que el T1), con escala propia por árbol (`FRUIT_TREE_SCALE`).
 - Banano y coco: fase 1 brote, fase 2 vacío y fase 3 con frutos. Maduran 5 minutos después de colocarse. El manzano usa un único sprite y tiene frutos desde que se coloca.
 - Cada cosecha da 2 frutos (manzanas, bananas o cocos) y cuesta 2 de energía. Tras cosechar, el árbol vuelve a la fase vacía y reinicia el temporizador de 5 minutos.
