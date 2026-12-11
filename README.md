@@ -119,3 +119,11 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Cada árbol tiene su propio temporizador, de 40 a 90 s al azar. Cuando vence y el árbol no tiene bandada, llega una bandada de 3 pájaros (`FLOCK_SIZE`), volando despacio (4,2 s por trayecto) desde el borde visible de la vista. Se posan en tres ranuras de la copa, pican o mueven la cola un rato y se van volando por un borde. Cada árbol tiene como máximo una bandada a la vez.
 - Al posarse, cada pájaro mira a la izquierda o a la derecha al azar. El dibujo es un sprite de 3×3 píxeles por código (`BIRD_FRAMES`, `birdPixels`), en rojo, azul o amarillo, con poses de vuelo (aleteo), posado, cola y picoteo.
 - Si el árbol desaparece mientras la bandada está posada, los pájaros se van volando.
+
+## Molino de viento
+
+- Se dibuja solo con la imagen `public/assets/molino_sheet.png`. Ya no hay arte procedural del molino en `renderer.ts`.
+- La hoja tiene la torre a la izquierda y el aspa a la derecha. Se recortan por separado con `WINDMILL_TOWER_RECT` y `WINDMILL_BLADES_RECT` (`src/config/assets.ts`).
+- La torre mide 210 px de alto (`WINDMILL_TOWER_HEIGHT_PX`) y se ancla a su base (`y + h` de la entidad), igual que el resto de sprites del mapa.
+- El aspa mide 90 px de diámetro (`WINDMILL_BLADES_SPAN_PX`), menor que la altura de la torre. Se dibuja sobre la torre, centrada en el buje (`WINDMILL_TOWER_HUB`) y gira una vuelta cada 6 s (`WINDMILL_TURN_MS`), según el tiempo del render.
+- La rama genérica de imágenes no dibuja la hoja completa: el molino tiene excluido ese caso y usa solo su bloque propio.

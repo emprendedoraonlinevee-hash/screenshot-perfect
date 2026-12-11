@@ -30,6 +30,24 @@ export const PLOT_SIZE = 48;
 /** Tamaño con el que se midieron los cultivos: se mantiene aunque la parcela cambie. */
 export const PLOT_CROP_REF_PX = 56;
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
+/** Molino de viento: una hoja PNG con la torre (izquierda) y el aspa (derecha), recortadas por separado. */
+export const WINDMILL_SHEET_URL = '/assets/molino_sheet.png';
+/** Recorte de la torre dentro de la hoja. */
+export const WINDMILL_TOWER_RECT = { x: 109, y: 8, w: 425, h: 746 } as const;
+/** Recorte del aspa dentro de la hoja. */
+export const WINDMILL_BLADES_RECT = { x: 670, y: 54, w: 666, h: 677 } as const;
+/** Centro del buje dentro de la torre (coordenadas locales del recorte). */
+export const WINDMILL_TOWER_HUB = { x: 212, y: 262 } as const;
+/** Centro de giro del aspa dentro de su recorte (coordenadas locales). */
+export const WINDMILL_BLADES_HUB = { x: 333, y: 338 } as const;
+/** Altura de la torre en el mapa; el ancho sale de su proporción original. */
+export const WINDMILL_TOWER_HEIGHT_PX = 210;
+export const WINDMILL_TOWER_WIDTH_PX = Math.round((WINDMILL_TOWER_RECT.w * WINDMILL_TOWER_HEIGHT_PX) / WINDMILL_TOWER_RECT.h);
+/** Diámetro del aspa en el mapa: menor que la altura de la torre. */
+export const WINDMILL_BLADES_SPAN_PX = 90;
+/** Una vuelta completa del aspa cada 6 segundos. */
+export const WINDMILL_TURN_MS = 6000;
+
 export const ASSETS = {
   PLAYER: { url: null, width: 28, height: 44 },
   // Casa: 1248×832 px del PNG a escala 0.2393 → 298.6×199.1 px lógicos. Su cuerpo visible mide ~169 px de ancho, como la casa anterior. baseInset: franja transparente bajo la base; anchorX: centro del cuerpo.
@@ -68,7 +86,7 @@ export const ASSETS = {
   MINE_T2: { url: '/assets/mineria/mina_carbon.png', width: 130, height: 217.61, frames: 3, baseInset: 65.3, footprintW: 90, topInset: 45.24 },
   MINE_T3: { url: '/assets/mineria/mina_oro.png', width: 130, height: 217.67, frames: 3, baseInset: 65.5, footprintW: 90, topInset: 44.78 },
   MINE_T4: { url: '/assets/mineria/mina_voidtonium.png', width: 130, height: 217.79, frames: 3, baseInset: 65.7, footprintW: 90, topInset: 44.98 },
-  WINDMILL: { url: null, width: 150, height: 210 },
+  WINDMILL: { url: WINDMILL_SHEET_URL, width: WINDMILL_TOWER_WIDTH_PX, height: WINDMILL_TOWER_HEIGHT_PX },
   FOUNTAIN: { url: null, width: 130, height: 110 },
   NPC_BETO: { url: '/assets/npc_beto.png', width: 46.6, height: 68 },
   NPC_RITA: { url: '/assets/npc_rita.png', width: 31.4, height: 68 },

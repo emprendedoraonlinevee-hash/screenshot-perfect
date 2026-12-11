@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ASSETS, PLOT_CROP_REF_PX, FRUIT_TREE_FRAMES, FRUIT_BOX_WIDTH, FRUIT_TREE_SCALE, FRUIT_TREE_SIZE_MULT, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
 import { plotsInDrawOrder, Renderer } from "./renderer";
+import { WINDMILL_TOWER_HEIGHT_PX, WINDMILL_TOWER_RECT, WINDMILL_TURN_MS } from "../config/assets";
 import { initFruitTree, type Entity } from "./model";
 
 function createContext() {
@@ -13,6 +14,9 @@ function createContext() {
     restore: vi.fn(),
     drawImage: vi.fn(),
     fillRect: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    scale: vi.fn(),
     beginPath: vi.fn(),
     arc: vi.fn(),
     moveTo: vi.fn(),
@@ -530,5 +534,44 @@ describe("balanceo de minas", () => {
   it("el balanceo no cambia la caja de la mina", () => {
     const { mine } = mineDrawY("working", 625);
     expect([mine.x, mine.y, mine.w, mine.h]).toEqual([300, 300, ASSETS.MINE_T1.width, ASSETS.MINE_T1.height]);
+  });
+});
+
+describe("molino de viento: PNG con aspa giratoria", () => {
+  const windmill: Entity = { id: "windmill", asset: "WINDMILL", label: "Molino de viento", x: 360, y: 300, w: 150, h: 210, fw: 100, fh: 40, solid: true, movable: false };
+
+  it("dibuja la torre y el aspa desde la misma hoja, con la torre anclada a su base", () => {
+    const renderer = new Renderer();
+    const sheet = { complete: true, naturalWidth: 1376, naturalHeight: 768 } as HTMLImageElement;
+    renderer.images.set("WINDMILL", sheet);
+    const context = createContext();
+    renderer.drawEntity(context, windmill, initialState(0), 0);
+    const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter((args) => args[0] === sheet);
+    expect(calls.length).toBe(2);
+    const tower = calls[0]!;
+    expect(tower.slice(1, 5)).toEqual([WINDMILL_TOWER_RECT.x, WINDMILL_TOWER_RECT.y, WINDMILL_TOWER_RECT.w, WINDMILL_TOWER_RECT.h]);
+    const towerBottom = (tower[6] as number) + (tower[8] as number);
+    expect(towerBottom).toBeCloseTo(windmill.y + windmill.h, 6);
+    expect(tower[8] as number).toBeCloseTo(WINDMILL_TOWER_HEIGHT_PX, 6);
+  });
+
+  it("el aspa gira de forma continua con el tiempo y completa una vuelta en WINDMILL_TURN_MS", () => {
+    const renderer = new Renderer();
+    renderer.images.set("WINDMILL", { complete: true, naturalWidth: 1376, naturalHeight: 768 } as HTMLImageElement);
+    const angleAt = (time: number) => {
+      const context = createContext();
+      renderer.drawEntity(context, windmill, initialState(0), time);
+      return (context.rotate as unknown as { mock: { calls: number[][] } }).mock.calls[0]![0]!;
+    };
+    expect(angleAt(1500)).not.toBeCloseTo(angleAt(0), 6);
+    expect(angleAt(WINDMILL_TURN_MS)).toBeCloseTo(angleAt(0) + 2 * Math.PI, 6);
+  });
+
+  it("no dibuja formas geométricas del molino viejo", () => {
+    const renderer = new Renderer();
+    renderer.images.set("WINDMILL", { complete: true, naturalWidth: 1376, naturalHeight: 768 } as HTMLImageElement);
+    const context = createContext();
+    renderer.drawEntity(context, windmill, initialState(0), 0);
+    expect(context.fillRect).not.toHaveBeenCalled();
   });
 });
