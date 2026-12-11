@@ -384,8 +384,11 @@ describe("Mini tree pot visuals", () => {
         const baseY = MINI_TREE_BASE_Y[row]![stage]!;
         expect([sx, sy, sw, sh]).toEqual([x0, y0, x1 - x0, y1 - y0]);
         expect((dx ?? 0) + (dw ?? 0) / 2).toBeCloseTo(rootX, 5);
-        expect((dy ?? 0) + (baseY - y0) * MINI_TREE_SCALE).toBeCloseTo(rootY, 5);
-        expect(dh).toBeCloseTo((y1 - y0) * MINI_TREE_SCALE, 5);
+        const scale = MINI_TREE_SCALE[tree];
+        expect((dy ?? 0) + (baseY - y0) * scale).toBeCloseTo(rootY, 5);
+        expect(dh).toBeCloseTo((y1 - y0) * scale, 5);
+        if (stage === 2) expect(dw).toBeGreaterThan(pot.w);
+        if (stage === 2) expect(dh).toBeGreaterThan(45);
         expect(calls.findIndex((args) => args[0] === sheet)).toBeGreaterThan(0);
       }
     }

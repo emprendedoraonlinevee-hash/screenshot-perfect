@@ -129,10 +129,10 @@ export class Renderer {
           if(row!==undefined){
             const stage=miniTreeStage(e,s);const frame=MINI_TREE_FRAMES[row]?.[stage];const treeImage=this.images.get('MINI_TREES');const baseY=MINI_TREE_BASE_Y[row]?.[stage];
             if(treeImage?.complete&&treeImage.naturalWidth&&frame&&baseY!==undefined){
-              const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*MINI_TREE_SCALE,dh=(sy1-sy)*MINI_TREE_SCALE;
+              const scale=MINI_TREE_SCALE[e.miniTree];const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*scale,dh=(sy1-sy)*scale;
               const rootX=x+(WOODEN_POT_SOIL_CENTER.x-x0)*w/(x1-x0),rootY=y+(WOODEN_POT_SOIL_CENTER.y-y0)*h/(y1-y0);
-              c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*MINI_TREE_SCALE,dw,dh);
-              this.timer(c,e,stage===2?'¡Frutos!':formatTime((e.miniTreeReadyAt??s.clock)-s.clock),rootX,rootY-(baseY-sy)*MINI_TREE_SCALE-12,C.cream);
+              c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*scale,dw,dh);
+              this.timer(c,e,stage===2?'¡Frutos!':formatTime((e.miniTreeReadyAt??s.clock)-s.clock),rootX,rootY-(baseY-sy)*scale-12,C.cream);
             }
           }
         }

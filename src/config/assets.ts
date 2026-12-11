@@ -128,13 +128,12 @@ export const MINI_TREE_BASE_Y = [
   [750, 749, 749],
   [989, 990, 989],
 ] as const;
-export const MINI_TREE_ROW: Record<string, number> = {
+export const MINI_TREE_ROW = {
   sunflower: 0, olive: 1, cacao: 2, coffee: 3,
-};
+} as const;
 // Bounds measured in the full pot PNG; the tree root aligns to the center of the soil surface.
 export const WOODEN_POT_FRAME = [418, 141, 958, 633] as const;
 export const WOODEN_POT_SOIL_CENTER = { x: 689, y: 322 };
-export const WOODEN_POT_SOIL_WIDTH_PX = 448;
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = {
   strawberry: 0, carrot: 1, wheat: 2, corn: 3,
@@ -150,7 +149,10 @@ export const CROP_SHEET_BY_TYPE: Record<string, 'CULTIVOS' | 'CULTIVOS_2' | 'CUL
 export const CROP_SCALE = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_2 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_2.flat().map(([x0, , x1]) => x1 - x0));
 export const CROP_SCALE_3 = (1.1 * ASSETS.PLOT_EMPTY.width) / Math.max(...CROP_FRAMES_3.flat().map(([x0, , x1]) => x1 - x0));
-export const MINI_TREE_SCALE = (0.9 * WOODEN_POT_SOIL_WIDTH_PX * ASSETS.WOODEN_POT.width / (WOODEN_POT_FRAME[2] - WOODEN_POT_FRAME[0])) / Math.max(...MINI_TREE_FRAMES.flat().map(([x0, , x1]) => x1 - x0));
+// Individual scales keep every mature canopy wider than the pot; MINI_TREE_BASE_Y preserves root alignment.
+export const MINI_TREE_SCALE: Record<keyof typeof MINI_TREE_ROW, number> = {
+  sunflower: 0.46, olive: 0.30, cacao: 0.30, coffee: 0.31,
+};
 export const CROP_PHASE_SCALE_3 = [1, 1, 0.9] as const;
 export const CROP_DRAW_OFFSET_Y = 12;
 export const CROP_STRAWBERRY_HARVEST_SCALE = 0.75;
