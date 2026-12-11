@@ -1,4 +1,4 @@
-import { ASSETS, MERCADO_COUNTER_FRONTS, MERCADO_INTERIOR_NATURAL, MERCADO_INTERIOR_TOP_INSET_PX, MERCADO_INTERIOR_WIDTH_PX, MERCADO_EXTERIOR_CROP, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, MERCADO_EXTERIOR_CROP, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, fruitTreeStage, FRUIT_TREE_BY_ASSET, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 import { BIRD_PIXEL, birdPixels, type BirdView, type PerchTarget } from './birds';
@@ -448,13 +448,6 @@ export class Renderer {
     for(const [x,y] of gardens){this.rect(c,x,y,120,50,'#6e4e35');for(let i=0;i<8;i++)this.rect(c,x+8+i*13,y+8+(i%2)*12+Math.round(Math.sin(time/500+i)),5,5,i%3?'#df6753':'#f4c968');}
     this.rect(c,60,60,2280,8,C.edge);this.rect(c,60,1732,2280,8,C.edge);this.rect(c,60,60,8,1680,C.edge);this.rect(c,2332,60,8,1680,C.edge);
   }
-  /** Se dibujan tras el pase ordenado por Y para que los frentes tapen a los NPC como en el fondo original. */
-  private drawMarketCounterFronts(c:CanvasRenderingContext2D,x0:number,y0:number){
-    const img=this.images.get('MERCADO_INTERIOR');if(!img?.complete||!img.naturalWidth)return;
-    const k=MERCADO_INTERIOR_WIDTH_PX/MERCADO_INTERIOR_NATURAL.w;
-    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    for(const f of MERCADO_COUNTER_FRONTS)c.drawImage(img,f.x,f.y,f.w,f.h,x0+f.x*k,y0+f.y*k,f.w*k,f.h*k);
-  }
   private drawBirds(c:CanvasRenderingContext2D,birds:BirdView[]){
     for(const bird of birds)for(const px of birdPixels(bird)){c.fillStyle=px.color;c.fillRect(px.x,px.y,BIRD_PIXEL,BIRD_PIXEL);}
   }
@@ -489,7 +482,6 @@ export class Renderer {
         }else this.avatar(c,s.player.x,s.player.y,avatar,frame);
       }
     }
-    if(s.scene==='MARKET_INTERIOR')this.drawMarketCounterFronts(c,b.x+b.w/2-MERCADO_INTERIOR_WIDTH_PX/2,b.y-MERCADO_INTERIOR_TOP_INSET_PX);
     this.drawBirds(c,birds);
     this.drawActionParticles(c,time,particles);
     if(ghost)this.drawEntity(c,ghost,s,time,true);

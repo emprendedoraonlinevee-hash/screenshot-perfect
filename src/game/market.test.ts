@@ -53,10 +53,10 @@ describe("mercado: interior", () => {
   });
 
   it.each([
-    ["luis", 269, 434],
+    ["luis", 269, 422],
     ["marta", 533, 422],
     ["oto", 790, 422],
-  ] as const)("%s mantiene X y el hitbox sigue al sprite", (id, x, y) => {
+  ] as const)("%s comparte profundidad de fila y el hitbox sigue al sprite", (id, x, y) => {
     const npc = sceneEntities(marketState()).find((e) => e.id === id);
     if (!npc) throw new Error(`Missing ${id}`);
 
@@ -74,10 +74,10 @@ describe("mercado: interior", () => {
 
     const luis = sceneEntities(s).find((e) => e.id === "luis");
     if (!luis) throw new Error("Missing Luis");
-    expect(s.player.y).toBe(525);
+    expect(s.player.y).toBe(520);
     expect(dist(s.player, baseCenter(luis))).toBeLessThanOrEqual(INTERACT_RADIUS);
     movePlayer(s, 0, -5);
-    expect(s.player.y).toBe(525);
+    expect(s.player.y).toBe(520);
   });
 
   it("permite caminar horizontalmente por el pasillo frente a los mostradores", () => {

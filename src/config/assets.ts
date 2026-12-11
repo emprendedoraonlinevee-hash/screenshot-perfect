@@ -58,9 +58,9 @@ export const MERCADO_INTERIOR_HEIGHT_PX = 466.67;
 export const MERCADO_INTERIOR_TOP_INSET_PX = 90;
 /** Tamaño original de la imagen del interior, para recortar en sus píxeles. */
 export const MERCADO_INTERIOR_NATURAL = { w: 1584, h: 672 } as const;
-/** Superficie frontal de los mostradores (píxeles de la imagen): se vuelve a dibujar encima de los NPC. */
+/** Huellas fuente de los mostradores (píxeles del PNG), usadas solo para derivar sus colisiones lógicas. */
 export const MERCADO_COUNTER_FRONTS = [
-  { x: 285, y: 362, w: 256, h: 106 }, // Luis · superficie y frente de herramientas
+  { x: 285, y: 362, w: 256, h: 100 }, // Luis · huella sólida de herramientas
   { x: 668, y: 372, w: 238, h: 98 }, // Marta · semillas
   { x: 1068, y: 372, w: 187, h: 98 }, // Oto · intercambio
 ] as const;

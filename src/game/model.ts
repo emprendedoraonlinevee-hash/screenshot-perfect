@@ -127,7 +127,7 @@ export function sceneEntities(s: GameState): Entity[] {
   if (s.scene === 'HOUSE_UPPER_INTERIOR') return [entity('stairs_down', 'STAIRS', 'Bajar', 800, 575, 120, 47, 0, 0)];
   if (s.scene === 'HOUSE_INTERIOR') return [entity('exit', 'DOOR', 'Salir al Speck', 230, 560, 80, 100, 0, 0), entity('stairs_up', 'STAIRS', 'Subir', 505, 520, 90, 50, 0, 0), entity('rita', 'NPC_RITA', 'Rita', 735, 512, 32, 48, 32, 24), entity('stove', 'STONE_STOVE', 'Cocina de piedra T1', s.stovePos?.x ?? STOVE_HOME.x, s.stovePos?.y ?? STOVE_HOME.y, 154, 154, 0, 0, true)];
   if (s.scene === 'SUNVILLE') return [...(s.quest >= 12 ? [entity('beto', 'NPC_BETO', 'Beto', 1040, 850, 32, 48, 32, 24)] : []), entity('fountain', 'FOUNTAIN', 'Fuente de energía', 1135, 800, 130, 110, 110, 40), entity('windmill', 'WINDMILL', 'Molino de viento', 360, 300, 150, 210, 100, 40), entity('market', 'DOOR', 'Mercado', 1530, 285, 330, 225, 300, 40), entity('pets', 'DOOR', 'Tienda de animales', 1700, 1180, 100, 120, 90, 35), entity('bank', 'DOOR', 'Banco', 520, 1180, 100, 120, 90, 35)];
-  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 269, 434, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 533, 422, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 790, 422, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 510, 80, 100, 0, 0)];
+  if (s.scene === 'MARKET_INTERIOR') return [entity('luis', 'NPC_LUIS', 'Luis · Herramientas', 269, 422, 32, 48, 32, 24), entity('marta', 'NPC_MARTA', 'Marta · Semillas', 533, 422, 32, 48, 32, 24), entity('oto', 'NPC_OTO', 'Oto · Intercambio', 790, 422, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 510, 80, 100, 0, 0)];
   if (s.scene === 'PET_SHOP_INTERIOR') return [entity('seller', 'NPC_MARTA', 'Clara · Animales', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
   return [entity('banker', 'NPC_LUIS', 'Banquero', 520, 330, 32, 48, 32, 24), entity('exit', 'DOOR', 'Volver a Sunville', 510, 560, 80, 100, 0, 0)];
 }
@@ -236,7 +236,7 @@ export function movePlayer(s: GameState, dx: number, dy: number) {
 const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x: 1200, y: 1300 }, MARKET_INTERIOR: { x: 650, y: 572 } };
 /** Piso caminable del mercado (coordenadas del mapa): delante de los mostradores hasta la salida. */
 export const MARKET_FLOOR = { x: 40, y: 500, w: 1020, h: 82 };
-/** Bloqueadores estáticos derivados de los mismos recortes que se dibujan encima de los NPC. */
+/** Colisiones invisibles de los mostradores, derivadas de su huella fuente en el PNG. */
 export const MARKET_COUNTER_COLLISIONS = MERCADO_COUNTER_FRONTS.map(({ x, y, w, h }) => {
   const scale = MERCADO_INTERIOR_WIDTH_PX / MERCADO_INTERIOR_NATURAL.w;
   const room = bounds('MARKET_INTERIOR');

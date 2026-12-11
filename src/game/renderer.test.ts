@@ -603,8 +603,8 @@ describe("mercado: dibujo", () => {
   });
 });
 
-describe("mercado: NPC detrás de los mostradores", () => {
-  it("los tres NPC se dibujan antes de los frentes de sus mostradores", () => {
+describe("mercado: NPC sobre el fondo original", () => {
+  it("dibuja el PNG del mercado sin capas adicionales y luego los tres NPC", () => {
     const renderer = new Renderer();
     const room = { complete: true, naturalWidth: 1584, naturalHeight: 672 } as HTMLImageElement;
     renderer.images.set("MERCADO_INTERIOR", room);
@@ -619,13 +619,11 @@ describe("mercado: NPC detrás de los mostradores", () => {
     renderer.draw(context, state, 0, null, false);
     const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
     const roomCalls = calls.filter((args) => args[0] === room);
-    const counterCalls = roomCalls.slice(1);
-    expect(counterCalls.length).toBe(3);
-    expect(counterCalls[0]?.slice(1, 5)).toEqual([285, 362, 256, 106]);
+    expect(roomCalls).toHaveLength(1);
     for (const npc of npcs) {
       const npcIndex = calls.findIndex((args) => args[0] === npc);
       expect(npcIndex).toBeGreaterThanOrEqual(0);
-      expect(counterCalls.every((counter) => calls.indexOf(counter) > npcIndex)).toBe(true);
+      expect(npcIndex).toBeGreaterThan(calls.indexOf(roomCalls[0]!));
     }
   });
 });
