@@ -104,3 +104,9 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - El manzano no tiene halo.
 - Solo se aplica al dibujar el sprite en su fase lista (`withReadyGlow`). Las fases de crecimiento no lo usan, así que el coste se limita a los objetos listos.
 - No cambia la caja lógica, el imán ni el anclaje de los sprites.
+
+## Balanceo de las minas
+
+- Una mina activa (carrito dentro esperando o carrito lleno) se mece con un seno de 2.5 s por ciclo y 1 px de amplitud en Y (`MINE_SWAY_PX`, `MINE_SWAY_MS` en `renderer.ts`).
+- La mina inactiva (`idle`) queda en su posición exacta.
+- El balanceo solo cambia el dibujo. La caja, el hitbox y el imán usan las mismas coordenadas de siempre.

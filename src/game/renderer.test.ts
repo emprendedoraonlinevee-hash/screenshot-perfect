@@ -465,3 +465,31 @@ describe("halo de cosecha", () => {
     expect(context.shadowColor).not.toBe("#ff5f6d");
   });
 });
+
+describe("balanceo de minas", () => {
+  function mineDrawY(cart: "idle" | "working", time: number) {
+    const renderer = new Renderer();
+    const image = { complete: true, naturalWidth: 3 * 100, naturalHeight: 100 } as HTMLImageElement;
+    renderer.images.set("MINE_T1", image);
+    const state = initialState(0);
+    const mine: Entity = { id: "mine1", asset: "MINE_T1", label: "Mina", x: 300, y: 300, w: ASSETS.MINE_T1.width, h: ASSETS.MINE_T1.height, fw: 80, fh: 40, solid: true, movable: false, cart };
+    const context = createContext();
+    renderer.drawEntity(context, mine, state, time);
+    const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === image);
+    return { y: call?.[6] as number, mine };
+  }
+  it("una mina inactiva queda en su posición estática", () => {
+    const a = mineDrawY("idle", 0);
+    const b = mineDrawY("idle", 900);
+    expect(a.y).toBe(b.y);
+  });
+  it("una mina activa se mece suavemente, dentro de 1 px", () => {
+    const ys = [0, 625, 1250, 1875, 2500].map((t) => mineDrawY("working", t).y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2);
+  });
+  it("el balanceo no cambia la caja de la mina", () => {
+    const { mine } = mineDrawY("working", 625);
+    expect([mine.x, mine.y, mine.w, mine.h]).toEqual([300, 300, ASSETS.MINE_T1.width, ASSETS.MINE_T1.height]);
+  });
+});
