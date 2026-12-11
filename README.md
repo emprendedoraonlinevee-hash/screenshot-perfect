@@ -89,7 +89,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 ## Árboles frutales (manzano, banano y coco)
 
 - Se compran a Marta como objetos colocables (`apple_tree`, `banana_tree`, `coconut_tree`) y se colocan directamente en el suelo, como el árbol T1. No usan macetas ni semillas.
-- Su sprite se recorta a su caja opaca (`FRUIT_TREE_FRAMES`). La base del tronco es la fila inferior de esa caja y queda sobre la línea del suelo (`y + h`). Todos usan la caja del T1 (`FRUIT_BOX_WIDTH` × `FRUIT_TREE_DRAW_HEIGHT`, enteros), y su escala (`FRUIT_TREE_SCALE`) hace que la copa visible mida lo mismo que la del T1 (`FRUIT_TREE_VISIBLE_H`). La base del tronco queda a `FRUIT_TREE_BASE_INSET` del borde inferior, igual que el T1.
+- Su sprite se recorta a su caja opaca (`FRUIT_TREE_FRAMES`). La base del tronco es la fila inferior de esa caja y queda sobre la línea del suelo (`y + h`). Todos usan la caja del T1 (`FRUIT_BOX_WIDTH` × `FRUIT_TREE_DRAW_HEIGHT`, enteros), y su escala (`FRUIT_TREE_SCALE`) hace que la copa visible mida lo mismo que la del T1 (`FRUIT_TREE_VISIBLE_H`). El bananero y el cocotero se dibujan un 15 % más grandes (`FRUIT_TREE_SIZE_MULT`), con caja de medidas enteras. La base del tronco queda a `FRUIT_TREE_BASE_INSET` del borde inferior, igual que el T1.
 - Banano y coco: fase 1 brote, fase 2 vacío y fase 3 con frutos. Maduran 5 minutos después de colocarse. El manzano usa un único sprite y tiene frutos desde que se coloca.
 - Cada cosecha da 2 frutos (manzanas, bananas o cocos) y cuesta 2 de energía. Tras cosechar, el árbol vuelve a la fase vacía y reinicia el temporizador de 5 minutos.
 - Solo se cosecha con Hacha (`axe` o `iron_axe`). Si aún no hay frutos, el mensaje indica cuánto falta.
@@ -100,6 +100,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 ## Halo de cosecha
 
 - Los cultivos en fase 3, los mini árboles con frutos y los frutales listos brillan con un halo del color de su cultivo (`READY_GLOW` en `renderer.ts`).
-- El halo es una sombra (`shadowColor` y `shadowBlur`) que sigue el contorno opaco del sprite, sin círculos. Pulsa suavemente con el tiempo del renderizado.
+- El halo es una sombra fina y estática (`shadowColor` y `shadowBlur` de 2 px) que sigue el contorno opaco del sprite, sin círculos y sin pulso.
+- El manzano no tiene halo.
 - Solo se aplica al dibujar el sprite en su fase lista (`withReadyGlow`). Las fases de crecimiento no lo usan, así que el coste se limita a los objetos listos.
 - No cambia la caja lógica, el imán ni el anclaje de los sprites.

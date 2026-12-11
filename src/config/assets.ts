@@ -17,10 +17,12 @@ export const FRUIT_TREE_FRAMES: Record<FruitTreeAsset, readonly FruitTreeFrame[]
 };
 const fruitMature = (key: FruitTreeAsset): FruitTreeFrame => FRUIT_TREE_FRAMES[key][FRUIT_TREE_FRAMES[key].length - 1]!;
 // Escala por árbol: su fase madura tiene la misma altura visible que la copa del T1.
+/** Multiplicador de tamaño por frutal: el bananero y el cocotero se dibujan un 15 % más grandes que el manzano. */
+export const FRUIT_TREE_SIZE_MULT: Record<FruitTreeAsset, number> = { APPLE_TREE: 1, BANANA_TREE: 1.15, COCONUT_TREE: 1.15 };
 export const FRUIT_TREE_SCALE: Record<FruitTreeAsset, number> = {
-  APPLE_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('APPLE_TREE')[3] - fruitMature('APPLE_TREE')[1]),
-  BANANA_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('BANANA_TREE')[3] - fruitMature('BANANA_TREE')[1]),
-  COCONUT_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
+  APPLE_TREE: (FRUIT_TREE_VISIBLE_H * FRUIT_TREE_SIZE_MULT.APPLE_TREE) / (fruitMature('APPLE_TREE')[3] - fruitMature('APPLE_TREE')[1]),
+  BANANA_TREE: (FRUIT_TREE_VISIBLE_H * FRUIT_TREE_SIZE_MULT.BANANA_TREE) / (fruitMature('BANANA_TREE')[3] - fruitMature('BANANA_TREE')[1]),
+  COCONUT_TREE: (FRUIT_TREE_VISIBLE_H * FRUIT_TREE_SIZE_MULT.COCONUT_TREE) / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
 };
 
 /** Lado de la caja lógica de una parcela. Hitbox, imán, solape y dibujo usan este valor. */
@@ -47,9 +49,9 @@ export const ASSETS = {
   CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
   CULTIVOS_3: { url: '/assets/cultivos/cultivos_sheet_3.png', width: 1024 / 3, height: 256 },
   MINI_TREES: { url: '/assets/cultivos/arboles_mini_sheet.png', width: 1024 / 3, height: 256 },
-  APPLE_TREE: { url: '/assets/cultivos/arbol_manzana.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
-  BANANA_TREE: { url: '/assets/cultivos/arbol_banano_sheet.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
-  COCONUT_TREE: { url: '/assets/cultivos/arbol_coco_sheet.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
+  APPLE_TREE: { url: '/assets/cultivos/arbol_manzana.png', width: Math.round(FRUIT_BOX_WIDTH * FRUIT_TREE_SIZE_MULT.APPLE_TREE), height: Math.round(FRUIT_TREE_DRAW_HEIGHT * FRUIT_TREE_SIZE_MULT.APPLE_TREE) },
+  BANANA_TREE: { url: '/assets/cultivos/arbol_banano_sheet.png', width: Math.round(FRUIT_BOX_WIDTH * FRUIT_TREE_SIZE_MULT.BANANA_TREE), height: Math.round(FRUIT_TREE_DRAW_HEIGHT * FRUIT_TREE_SIZE_MULT.BANANA_TREE) },
+  COCONUT_TREE: { url: '/assets/cultivos/arbol_coco_sheet.png', width: Math.round(FRUIT_BOX_WIDTH * FRUIT_TREE_SIZE_MULT.COCONUT_TREE), height: Math.round(FRUIT_TREE_DRAW_HEIGHT * FRUIT_TREE_SIZE_MULT.COCONUT_TREE) },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
