@@ -604,7 +604,7 @@ describe("mercado: dibujo", () => {
 });
 
 describe("mercado: NPC sobre el fondo original", () => {
-  it("dibuja el PNG del mercado sin capas adicionales y luego los tres NPC", () => {
+  it("ordena cada frente después de los NPC y antes del jugador del pasillo", () => {
     const renderer = new Renderer();
     const room = { complete: true, naturalWidth: 1584, naturalHeight: 672 } as HTMLImageElement;
     renderer.images.set("MERCADO_INTERIOR", room);
@@ -613,17 +613,21 @@ describe("mercado: NPC sobre el fondo original", () => {
       renderer.images.set(key, image);
       return image;
     });
+    const context = createContext();
+    const avatarDraw = vi.spyOn(renderer, "avatar");
     const state = initialState(0);
     state.scene = "MARKET_INTERIOR";
-    const context = createContext();
     renderer.draw(context, state, 0, null, false);
     const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
-    const roomCalls = calls.filter((args) => args[0] === room);
-    expect(roomCalls).toHaveLength(1);
+    const roomCalls = calls.map((args, index) => args[0] === room ? index : -1).filter((index) => index >= 0);
+    expect(roomCalls).toHaveLength(4);
+    const counterIndices = roomCalls.slice(1);
     for (const npc of npcs) {
       const npcIndex = calls.findIndex((args) => args[0] === npc);
       expect(npcIndex).toBeGreaterThanOrEqual(0);
-      expect(npcIndex).toBeGreaterThan(calls.indexOf(roomCalls[0]!));
+      expect(npcIndex).toBeLessThan(counterIndices[0]!);
     }
+    const drawImageOrder = (context.drawImage as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder;
+    expect(avatarDraw.mock.invocationCallOrder[0]).toBeGreaterThan(drawImageOrder[counterIndices.at(-1)!]!);
   });
 });

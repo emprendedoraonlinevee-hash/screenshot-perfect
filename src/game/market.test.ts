@@ -67,15 +67,19 @@ describe("mercado: interior", () => {
     expect(footprint(npc).y).toBe(npc.y + npc.h - npc.fh);
   });
 
-  it("bloquea el paso a través del mostrador y deja a Luis al alcance desde el pasillo", () => {
+  it.each([
+    ["luis", 285],
+    ["marta", 549],
+    ["oto", 806],
+  ] as const)("%s queda al alcance desde el pasillo sin cruzar el mostrador", (id, x) => {
     const s = marketState();
-    s.player = { x: 285, y: 540 };
-    for (let step = 0; step < 4; step++) movePlayer(s, 0, -5);
+    s.player = { x, y: 540 };
+    for (let step = 0; step < 5; step++) movePlayer(s, 0, -5);
 
-    const luis = sceneEntities(s).find((e) => e.id === "luis");
-    if (!luis) throw new Error("Missing Luis");
+    const npc = sceneEntities(s).find((e) => e.id === id);
+    if (!npc) throw new Error(`Missing ${id}`);
     expect(s.player.y).toBe(520);
-    expect(dist(s.player, baseCenter(luis))).toBeLessThanOrEqual(INTERACT_RADIUS);
+    expect(dist(s.player, baseCenter(npc))).toBeLessThanOrEqual(INTERACT_RADIUS);
     movePlayer(s, 0, -5);
     expect(s.player.y).toBe(520);
   });

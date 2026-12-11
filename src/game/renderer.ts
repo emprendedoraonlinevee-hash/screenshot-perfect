@@ -1,4 +1,4 @@
-import { ASSETS, MERCADO_EXTERIOR_CROP, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
+import { ASSETS, MERCADO_COUNTER_FRONTS, MERCADO_INTERIOR_NATURAL, MERCADO_INTERIOR_TOP_INSET_PX, MERCADO_INTERIOR_WIDTH_PX, MERCADO_EXTERIOR_CROP, WINDMILL_TOWER_RECT, WINDMILL_TOWER_HUB, WINDMILL_BLADES_RECT, WINDMILL_BLADES_HUB, WINDMILL_TOWER_WIDTH_PX, WINDMILL_TOWER_HEIGHT_PX, WINDMILL_BLADES_SPAN_PX, WINDMILL_TURN_MS, CARPENTRY_BACK_EDGE, FRUIT_TREE_BASE_INSET, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_PHASE_SCALE_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_SHEET_BY_TYPE, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_ROW, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, CARPENTRY_FRAME_SHIFT_PX, HOUSE_CHIMNEY_TOP_PX, PLOT_FRAME_PX, HOUSE_SOURCE_WIDTH, TREE_STUMP_BOTTOM_ROW, TREE_STUMP_OFFSET_PX, TREE_TRUNK_BOTTOM_ROW } from '../config/assets';
 import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, miniTreeStage, fruitTreeStage, FRUIT_TREE_BY_ASSET, MINE_FRAME, footprint, questAvailable, ready, sceneEntities, type Avatar, type AvatarFrame, type Entity, type GameState, type Item, type RemotePlayer } from './model';
 import { getProcessedLayerSheet } from './sprite-tint';
 import { BIRD_PIXEL, birdPixels, type BirdView, type PerchTarget } from './birds';
@@ -451,6 +451,12 @@ export class Renderer {
   private drawBirds(c:CanvasRenderingContext2D,birds:BirdView[]){
     for(const bird of birds)for(const px of birdPixels(bird)){c.fillStyle=px.color;c.fillRect(px.x,px.y,BIRD_PIXEL,BIRD_PIXEL);}
   }
+  private drawMarketCounterFront(c:CanvasRenderingContext2D,front:typeof MERCADO_COUNTER_FRONTS[number],x0:number,y0:number){
+    const img=this.images.get('MERCADO_INTERIOR');if(!img?.complete||!img.naturalWidth)return;
+    const k=MERCADO_INTERIOR_WIDTH_PX/MERCADO_INTERIOR_NATURAL.w;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(img,front.x,front.y,front.w,front.h,x0+front.x*k,y0+front.y*k,front.w*k,front.h*k);
+  }
 
   draw(c:CanvasRenderingContext2D,s:GameState,time:number,ghost:Entity|null,debug:boolean,avatarFrames:Map<string,AvatarFrame>=new Map(),playerAction:PlayerAction|null=null,particles:ActionParticle[]=[],birds:BirdView[]=[]){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const b=bounds(s.scene);this.rect(c,-3000,-3000,6000,6000,C.sky);
@@ -461,14 +467,20 @@ export class Renderer {
     else{for(let i=0;i<190;i++){const x=b.x+16+(i*137%(b.w-32)),y=b.y+17+(i*83%(b.h-34));this.rect(c,x,y,3,3,i%4===0?'#c0ca8270':'#71945955');if(i%19===0){this.rect(c,x,y-4,3,4,'#ece0a1');this.rect(c,x+3,y,3,3,'#c29c73');}}
       if(s.scene==='SPECK_EXTERIOR'){this.rect(c,475,380,40,85,'#c3ba8290');this.rect(c,490,552,187,35,'#c3ba8270');}else{this.rect(c,350,360,390,230,'#c9c5a0');this.rect(c,370,377,350,195,'#d6d0ad');}}
     if(s.scene==='SUNVILLE')this.drawPlaza(c,time);
-    type Row={baseY:number;e?:Entity;p?:RemotePlayer;self?:boolean};
+    type Row={baseY:number;e?:Entity;p?:RemotePlayer;self?:boolean;counter?:typeof MERCADO_COUNTER_FRONTS[number]};
     // Las parcelas son suelo: se dibujan antes que todo lo ordenado por base, así el personaje siempre camina por encima.
     for(const e of plotsInDrawOrder(sceneEntities(s)))this.drawEntity(c,e,s,time);
     const list:Row[]=sceneEntities(s).filter(e=>!e.id.startsWith('plot')).map(e=>({baseY:e.y+e.h,e}));
     for(const p of s.remotePlayers)list.push({baseY:p.y,p});
     list.push({baseY:s.player.y,self:true});list.sort((a,b)=>a.baseY-b.baseY);
+    if(s.scene==='MARKET_INTERIOR'){
+      const y0=b.y-MERCADO_INTERIOR_TOP_INSET_PX,k=MERCADO_INTERIOR_WIDTH_PX/MERCADO_INTERIOR_NATURAL.w;
+      for(const counter of MERCADO_COUNTER_FRONTS)list.push({baseY:y0+(counter.y+counter.h)*k,counter});
+      list.sort((a,b)=>a.baseY-b.baseY);
+    }
     for(const row of list) {
-      if(row.e){this.drawEntity(c,row.e,s,time);if(debug&&row.e.solid){const f=footprint(row.e);c.strokeStyle='#ff6378';c.strokeRect(f.x,f.y,f.w,f.h);}}
+      if(row.counter)this.drawMarketCounterFront(c,row.counter,b.x+b.w/2-MERCADO_INTERIOR_WIDTH_PX/2,b.y-MERCADO_INTERIOR_TOP_INSET_PX);
+      else if(row.e){this.drawEntity(c,row.e,s,time);if(debug&&row.e.solid){const f=footprint(row.e);c.strokeStyle='#ff6378';c.strokeRect(f.x,f.y,f.w,f.h);}}
       else if(row.p){this.avatar(c,row.p.x,row.p.y,row.p.avatar,avatarFrames.get(`remote:${row.p.id}`)??IDLE_FRAME);this.tag(c,row.p.name,row.p.x,row.p.y-58,C.cream,11);}
       else {
         const avatar=s.avatar??{gender:'boy',skinColor:'default',outfitStyle:'overalls',outfitColor:'#d88b3b',hairStyle:'short',hairColor:'#55382b'};

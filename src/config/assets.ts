@@ -58,11 +58,11 @@ export const MERCADO_INTERIOR_HEIGHT_PX = 466.67;
 export const MERCADO_INTERIOR_TOP_INSET_PX = 90;
 /** Tamaño original de la imagen del interior, para recortar en sus píxeles. */
 export const MERCADO_INTERIOR_NATURAL = { w: 1584, h: 672 } as const;
-/** Huellas fuente de los mostradores (píxeles del PNG), usadas solo para derivar sus colisiones lógicas. */
+/** Frentes en píxeles fuente: capas visibles y colisiones lógicas derivadas. */
 export const MERCADO_COUNTER_FRONTS = [
-  { x: 285, y: 362, w: 256, h: 100 }, // Luis · huella sólida de herramientas
-  { x: 668, y: 372, w: 238, h: 98 }, // Marta · semillas
-  { x: 1068, y: 372, w: 187, h: 98 }, // Oto · intercambio
+  { x: 285, y: 362, w: 256, h: 106, collisionH: 100 }, // Luis · herramientas
+  { x: 668, y: 372, w: 238, h: 98, collisionH: 90 }, // Marta · semillas
+  { x: 1068, y: 372, w: 187, h: 98, collisionH: 90 }, // Oto · intercambio
 ] as const;
 
 export const ASSETS = {

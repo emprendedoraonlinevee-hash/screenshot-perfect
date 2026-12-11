@@ -237,14 +237,14 @@ const SPAWN: Partial<Record<Scene, { x: number; y: number }>> = { SUNVILLE: { x:
 /** Piso caminable del mercado (coordenadas del mapa): delante de los mostradores hasta la salida. */
 export const MARKET_FLOOR = { x: 40, y: 500, w: 1020, h: 82 };
 /** Colisiones invisibles de los mostradores, derivadas de su huella fuente en el PNG. */
-export const MARKET_COUNTER_COLLISIONS = MERCADO_COUNTER_FRONTS.map(({ x, y, w, h }) => {
+export const MARKET_COUNTER_COLLISIONS = MERCADO_COUNTER_FRONTS.map(({ x, y, w, collisionH }) => {
   const scale = MERCADO_INTERIOR_WIDTH_PX / MERCADO_INTERIOR_NATURAL.w;
   const room = bounds('MARKET_INTERIOR');
   return {
     x: room.x + room.w / 2 - MERCADO_INTERIOR_WIDTH_PX / 2 + x * scale,
     y: room.y - MERCADO_INTERIOR_TOP_INSET_PX + y * scale,
     w: w * scale,
-    h: h * scale,
+    h: collisionH * scale,
   };
 });
 /** Puntos de aparición al subir y bajar la escalera. */
