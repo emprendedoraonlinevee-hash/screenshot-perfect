@@ -44,7 +44,7 @@ export const WINDMILL_BLADES_HUB = { x: 333, y: 338 } as const;
 export const WINDMILL_TOWER_HEIGHT_PX = 210;
 export const WINDMILL_TOWER_WIDTH_PX = Math.round((WINDMILL_TOWER_RECT.w * WINDMILL_TOWER_HEIGHT_PX) / WINDMILL_TOWER_RECT.h);
 /** Diámetro del aspa en el mapa: menor que la altura de la torre. */
-export const WINDMILL_BLADES_SPAN_PX = 90;
+export const WINDMILL_BLADES_SPAN_PX = 108;
 /** Una vuelta completa del aspa cada 6 segundos. */
 export const WINDMILL_TURN_MS = 6000;
 

@@ -125,5 +125,5 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Se dibuja solo con la imagen `public/assets/molino_sheet.png`. Ya no hay arte procedural del molino en `renderer.ts`.
 - La hoja tiene la torre a la izquierda y el aspa a la derecha. Se recortan por separado con `WINDMILL_TOWER_RECT` y `WINDMILL_BLADES_RECT` (`src/config/assets.ts`).
 - La torre mide 210 px de alto (`WINDMILL_TOWER_HEIGHT_PX`) y se ancla a su base (`y + h` de la entidad), igual que el resto de sprites del mapa.
-- El aspa mide 90 px de diámetro (`WINDMILL_BLADES_SPAN_PX`), menor que la altura de la torre. Se dibuja sobre la torre, centrada en el buje (`WINDMILL_TOWER_HUB`) y gira una vuelta cada 6 s (`WINDMILL_TURN_MS`), según el tiempo del render.
+- El aspa mide 108 px de diámetro (`WINDMILL_BLADES_SPAN_PX`), menor que la altura de la torre. Se dibuja sobre la torre, centrada en el buje (`WINDMILL_TOWER_HUB`) y gira una vuelta cada 6 s (`WINDMILL_TURN_MS`), según el tiempo del render.
 - La rama genérica de imágenes no dibuja la hoja completa: el molino tiene excluido ese caso y usa solo su bloque propio.
