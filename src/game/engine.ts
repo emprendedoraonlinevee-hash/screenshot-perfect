@@ -1,4 +1,4 @@
-import { Renderer, TOOL_COLUMNS, fruitPerches, type ActionParticle, type PlayerAction } from './renderer';
+import { Renderer, TOOL_COLUMNS, perchTrees, type ActionParticle, type PlayerAction } from './renderer';
 import { BirdSystem, type ViewRect } from './birds';
 import { stairTrigger, action, advanceAfterPlacement, canEdit, canPlace, consume, count, entity, ITEMS, FRUIT_TREE_BY_ASSET, initFruitTree, MINI_TREE_SEEDS, miniTreeStage, SEED_CROPS, type AvatarFrame, type Item, magneticPotSnap, magneticSnap, mapSize, movePlayer, note, PLACEABLE, sceneEntities, roomViewCenter, toggleSelection, updateTime, type Entity, type GameState } from './model';
 import { ASSETS, footprintWidth } from '../config/assets';
@@ -217,7 +217,7 @@ export class GameEngine {
       this.particles=this.particles.filter(particle=>now-particle.startedAt<particle.duration);
       if(this.ghost){this.ghost.x=this.mouse.x-this.ghost.w/2;this.ghost.y=this.mouse.y-this.ghost.h;Object.assign(this.ghost,this.ghost.asset==='WOODEN_POT'?magneticPotSnap(this.ghost,s.entities):magneticSnap(this.ghost,s.entities));}
       this.updateCamera(dt);
-      this.birds.update(now, fruitPerches(sceneEntities(s)), this.viewRect());
+      this.birds.update(now, perchTrees(sceneEntities(s)), this.viewRect());
       const c=this.canvas.getContext('2d');if(c){const dpr=Math.min(window.devicePixelRatio||1,2);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,this.width,this.height);c.translate(this.width/2+this.camera.x,this.height/2+this.camera.y);const z=this.baseScale*this.camera.zoom;c.scale(z,z);c.translate(-this.origin.x,-this.origin.y);this.renderer.hoverId=this.hoverEntityId();this.renderer.draw(c,s,now,this.ghost,this.debug,this.avatarFrames,this.playerAction,this.particles,this.birds.views(now));}
       this.frames++;if(now-this.fpsAt>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsAt));this.frames=0;this.fpsAt=now;}if(now-this.uiTime>250){this.uiTime=now;this.changed();}this.frame=requestAnimationFrame(loop);
     };this.frame=requestAnimationFrame(loop);

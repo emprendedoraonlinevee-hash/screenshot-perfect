@@ -1,5 +1,5 @@
 /**
- * Pájaros decorativos que se posan en la copa de los árboles frutales.
+ * Pájaros decorativos que se posan en la copa de los árboles.
  * Solo es visual: el estado vive fuera de GameState, así que no entra al guardado
  * ni afecta a la cosecha ni a ninguna regla del modelo.
  */
@@ -8,7 +8,7 @@ export type BirdColor = 'red' | 'blue' | 'yellow';
 export type BirdPhase = 'fly-in' | 'perch' | 'fly-out';
 export type BirdPose = 'fly-up' | 'fly-down' | 'perch' | 'tail' | 'peck';
 
-/** Punto de posada: copa de un árbol frutal, en coordenadas del mundo. */
+/** Árbol que puede recibir pájaros: punto de anclaje de su copa, en coordenadas del mundo. */
 export interface PerchTarget { id: string; x: number; y: number; }
 /** Rectángulo visible en coordenadas del mundo (desde donde entran y salen los pájaros). */
 export interface ViewRect { left: number; right: number; top: number; bottom: number; }
@@ -19,7 +19,8 @@ interface Bird {
   id: number;
   color: BirdColor;
   phase: BirdPhase;
-  perchId: string;
+  treeId: string;
+  slot: number;
   fromX: number; fromY: number;
   toX: number; toY: number;
   facing: 1 | -1;
@@ -27,19 +28,26 @@ interface Bird {
   perchStart: number; perchUntil: number;
 }
 
-/** Máximo de pájaros a la vez en toda la isla. */
-export const MAX_BIRDS = 2;
+/** Cada árbol recibe una bandada de este tamaño. */
+export const FLOCK_SIZE = 3;
+/** Intervalo aleatorio entre bandadas de un mismo árbol. */
 export const BIRD_SPAWN_MIN_MS = 10_000;
 export const BIRD_SPAWN_MAX_MS = 30_000;
 export const BIRD_FLIGHT_MS = 2_400;
 export const BIRD_PERCH_MIN_MS = 4_000;
 export const BIRD_PERCH_MAX_MS = 7_000;
+/** Pausa entre un pájaro de la bandada y el siguiente al salir del borde. */
+const FLOCK_STEP_MS = 260;
 /** Tamaño de cada píxel del pájaro en unidades del mundo. */
 export const BIRD_PIXEL = 2;
 
 export const BIRD_COLORS: Record<BirdColor, string> = { red: '#e53935', blue: '#1e88e5', yellow: '#fdd835' };
 const BIRD_COLOR_LIST: readonly BirdColor[] = ['red', 'blue', 'yellow'];
 const PIXEL_COLORS: Record<string, string | undefined> = { b: '#ff9800', w: '#3e2f2a', e: '#111111', f: '#6d4c41' };
+
+/** Ranuras de posada dentro de la copa, relativas al ancla del árbol. */
+const SLOT_DX = [-26, 0, 26] as const;
+const SLOT_DY = [-4, 3, -4] as const;
 
 const HOVER_PX = 26;
 const EDGE_MARGIN_PX = 24;
@@ -48,7 +56,7 @@ const FLAP_MS = 150;
 const PECK_CYCLE_MS = 1600, PECK_MS = 260;
 const TAIL_CYCLE_MS = 1100, TAIL_MS = 200;
 
-/** Sprites de 3×3 píxeles. x = cuerpo y color del pájaro, b = pico, w = ala, e = ojo, f = patas, . = vacío. */
+/** Sprites de 3×3 píxeles. x = cuerpo del color del pájaro, b = pico, w = ala, e = ojo, f = patas, . = vacío. */
 export const BIRD_FRAMES: Record<BirdPose, readonly string[]> = {
   'fly-up': ['w.w', '.xb', '...'],
   'fly-down': ['...', '.xb', 'w.w'],
@@ -99,72 +107,87 @@ function poseAt(bird: Bird, now: number): BirdPose {
 }
 
 /**
- * Gestiona los pájaros: aparecen cada 10–30 s desde un borde de la vista,
- * se posan en una copa libre, esperan unos segundos y se van volando.
+ * Cada árbol tiene su propio temporizador (10–30 s). Cuando vence y no tiene bandada,
+ * llega una bandada de tres pájaros volando desde un borde visible, se posa en la copa,
+ * picotea o mueve la cola un rato y se va.
  */
 export class BirdSystem {
   private birds: Bird[] = [];
   private nextId = 1;
-  private nextSpawnAt: number | null = null;
+  private timers = new Map<string, number>();
 
   constructor(private readonly random: () => number = Math.random) {}
 
   get count(): number { return this.birds.length; }
 
-  update(now: number, perches: readonly PerchTarget[], view: ViewRect): void {
-    if (this.nextSpawnAt === null) this.nextSpawnAt = now + this.span(BIRD_SPAWN_MIN_MS, BIRD_SPAWN_MAX_MS);
+  update(now: number, trees: readonly PerchTarget[], view: ViewRect): void {
+    const present = new Set(trees.map(t => t.id));
+    for (const id of [...this.timers.keys()]) if (!present.has(id)) this.timers.delete(id);
 
     for (const bird of this.birds) {
       if (bird.phase === 'fly-in' && now >= bird.end) {
         bird.phase = 'perch';
         bird.perchStart = now;
         bird.perchUntil = now + this.span(BIRD_PERCH_MIN_MS, BIRD_PERCH_MAX_MS);
+        bird.facing = this.random() < 0.5 ? 1 : -1;
       }
-      if (bird.phase === 'perch' && (now >= bird.perchUntil || !perches.some(p => p.id === bird.perchId))) {
+      if (bird.phase === 'perch' && (now >= bird.perchUntil || !present.has(bird.treeId))) {
         this.leave(bird, now, view);
       }
     }
     this.birds = this.birds.filter(b => !(b.phase === 'fly-out' && now >= b.end));
 
-    if (now >= this.nextSpawnAt) {
-      this.nextSpawnAt = now + this.span(BIRD_SPAWN_MIN_MS, BIRD_SPAWN_MAX_MS);
-      if (this.birds.length < MAX_BIRDS) this.spawn(now, perches, view);
+    for (const tree of trees) {
+      let due = this.timers.get(tree.id);
+      if (due === undefined) {
+        due = now + this.span(BIRD_SPAWN_MIN_MS, BIRD_SPAWN_MAX_MS);
+        this.timers.set(tree.id, due);
+      }
+      if (now >= due) {
+        this.timers.set(tree.id, now + this.span(BIRD_SPAWN_MIN_MS, BIRD_SPAWN_MAX_MS));
+        if (!this.birds.some(b => b.treeId === tree.id)) this.spawnFlock(now, tree, view);
+      }
     }
   }
 
+  /** Pájaros visibles en este instante. Los de una bandada que aún no sale no se dibujan. */
   views(now: number): BirdView[] {
-    return this.birds.map(bird => {
-      const p = pointAt(bird, now);
-      return { x: p.x, y: p.y, color: bird.color, pose: poseAt(bird, now), facing: bird.facing };
-    });
+    return this.birds
+      .filter(bird => now >= bird.start)
+      .map(bird => {
+        const p = pointAt(bird, now);
+        return { x: p.x, y: p.y, color: bird.color, pose: poseAt(bird, now), facing: bird.facing };
+      });
   }
 
   private span(min: number, max: number): number {
     return min + this.random() * (max - min);
   }
 
-  private spawn(now: number, perches: readonly PerchTarget[], view: ViewRect): void {
-    const busy = new Set(this.birds.map(b => b.perchId));
-    const free = perches.filter(p => !busy.has(p.id));
-    if (free.length === 0) return;
-    const perch = free[Math.floor(this.random() * free.length)]!;
+  private spawnFlock(now: number, tree: PerchTarget, view: ViewRect): void {
     const fromRight = this.random() < 0.5;
-    const fromX = fromRight ? view.right + EDGE_MARGIN_PX : view.left - EDGE_MARGIN_PX;
-    const fromY = perch.y - HOVER_PX - this.random() * 20;
-    const color = BIRD_COLOR_LIST[Math.floor(this.random() * BIRD_COLOR_LIST.length)]!;
-    this.birds.push({
-      id: this.nextId++,
-      color,
-      phase: 'fly-in',
-      perchId: perch.id,
-      fromX, fromY,
-      toX: perch.x, toY: perch.y,
-      facing: perch.x > fromX ? 1 : -1,
-      start: now,
-      end: now + BIRD_FLIGHT_MS,
-      perchStart: now,
-      perchUntil: now,
-    });
+    for (let slot = 0; slot < FLOCK_SIZE; slot++) {
+      const start = now + slot * FLOCK_STEP_MS;
+      const toX = tree.x + SLOT_DX[slot]!;
+      const toY = tree.y + SLOT_DY[slot]!;
+      const fromX = fromRight ? view.right + EDGE_MARGIN_PX : view.left - EDGE_MARGIN_PX;
+      const fromY = toY - HOVER_PX - this.random() * 24;
+      const color = BIRD_COLOR_LIST[Math.floor(this.random() * BIRD_COLOR_LIST.length)]!;
+      this.birds.push({
+        id: this.nextId++,
+        color,
+        phase: 'fly-in',
+        treeId: tree.id,
+        slot,
+        fromX, fromY,
+        toX, toY,
+        facing: toX > fromX ? 1 : -1,
+        start,
+        end: start + BIRD_FLIGHT_MS,
+        perchStart: start,
+        perchUntil: start,
+      });
+    }
   }
 
   private leave(bird: Bird, now: number, view: ViewRect): void {

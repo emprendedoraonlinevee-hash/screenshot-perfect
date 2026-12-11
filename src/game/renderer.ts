@@ -3,12 +3,21 @@ import { bounds, COW_EAT_MS, COW_CYCLE_MS, cowEating, cropStage, formatTime, min
 import { getProcessedLayerSheet } from './sprite-tint';
 import { BIRD_PIXEL, birdPixels, type BirdView, type PerchTarget } from './birds';
 
-/** Puntos de posada de los pájaros: la copa de cada árbol frutal visible (solo visual). */
-export function fruitPerches(entities: Entity[]): PerchTarget[] {
+/**
+ * Árboles donde pueden posarse los pájaros (solo visual): el árbol normal vivo (no tocones)
+ * y el manzano. El bananero y el cocotero no reciben pájaros.
+ */
+export function perchTrees(entities: Entity[]): PerchTarget[] {
   const out: PerchTarget[] = [];
   for (const e of entities) {
-    if (e.removed || !FRUIT_TREE_BY_ASSET[e.asset]) continue;
-    const key = e.asset as keyof typeof FRUIT_TREE_SCALE;
+    if (e.removed) continue;
+    if (e.asset === 'TREE' && e.stumpUntil === undefined) {
+      // El árbol normal se dibuja centrado en x y con su base en y+h; la copa empieza cerca de su parte alta.
+      out.push({ id: e.id, x: e.x + e.w / 2, y: e.y + e.h - ASSETS.TREE.height + ASSETS.TREE.height * 0.15 });
+      continue;
+    }
+    if (e.asset !== 'APPLE_TREE') continue;
+    const key = e.asset;
     const frames = FRUIT_TREE_FRAMES[key];
     const frame = frames[frames.length - 1];
     if (!frame) continue;
