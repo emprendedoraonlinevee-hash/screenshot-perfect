@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
+import { ASSETS, FRUIT_TREE_FRAMES, FRUIT_TREE_SCALE, FRUIT_TREE_VISIBLE_H, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
 import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 import { initFruitTree, type Entity } from "./model";
@@ -437,5 +437,17 @@ describe("árboles frutales: fase dibujada", () => {
     const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === sheet);
     expect(call).toBeDefined();
     expect(call?.slice(1, 5)).toEqual([904, 136, 404, 485]);
+  });
+});
+
+describe("árboles frutales: tamaño igual al T1", () => {
+  it("usa la caja del T1 con medidas enteras y la misma altura visible de copa y tronco", () => {
+    for (const key of ["APPLE_TREE", "BANANA_TREE", "COCONUT_TREE"] as const) {
+      expect(ASSETS[key].width).toBe(Math.round(ASSETS.TREE.width));
+      expect(ASSETS[key].height).toBe(ASSETS.TREE.height);
+      const frames = FRUIT_TREE_FRAMES[key];
+      const mature = frames[frames.length - 1]!;
+      expect((mature[3] - mature[1]) * FRUIT_TREE_SCALE[key]).toBeCloseTo(FRUIT_TREE_VISIBLE_H, 5);
+    }
   });
 });

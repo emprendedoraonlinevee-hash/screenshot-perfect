@@ -1,20 +1,27 @@
 // Árboles frutales: caja opaca (x0,y0,x1,y1) de cada fase en su PNG. La fila inferior de la caja es la base del tronco.
 type FruitTreeFrame = readonly [number, number, number, number];
 export type FruitTreeAsset = 'APPLE_TREE' | 'BANANA_TREE' | 'COCONUT_TREE';
-export const FRUIT_TREE_DRAW_HEIGHT = 140; // misma altura de dibujo que el árbol T1
+export const FRUIT_TREE_DRAW_HEIGHT = 140; // misma caja que el árbol T1
+// Referencia: el T1 (arbol_t1.png, 896×1200 px) se dibuja a 140 px de alto. Su copa visible y la base del tronco
+// (fila 1070) determinan el tamaño y la posición que deben tener los frutales.
+const T1_SOURCE_H = 1200, T1_CONTENT_TOP = 121, T1_TRUNK_BOTTOM = 1070;
+export const FRUIT_TREE_VISIBLE_H = ((T1_TRUNK_BOTTOM - T1_CONTENT_TOP) * FRUIT_TREE_DRAW_HEIGHT) / T1_SOURCE_H;
+/** Distancia de la base del tronco al borde inferior de la caja, igual que en el T1. */
+export const FRUIT_TREE_BASE_INSET = ((T1_SOURCE_H - T1_TRUNK_BOTTOM) * FRUIT_TREE_DRAW_HEIGHT) / T1_SOURCE_H;
+/** Ancho de la caja en píxeles enteros (el T1 mide 104.53 px). */
+export const FRUIT_BOX_WIDTH = Math.round((896 * FRUIT_TREE_DRAW_HEIGHT) / T1_SOURCE_H);
 export const FRUIT_TREE_FRAMES: Record<FruitTreeAsset, readonly FruitTreeFrame[]> = {
   APPLE_TREE: [[24, 117, 840, 1032]],
   BANANA_TREE: [[36, 136, 440, 621], [472, 135, 876, 621], [904, 136, 1308, 621]],
   COCONUT_TREE: [[39, 128, 443, 628], [470, 128, 874, 628], [901, 128, 1306, 628]],
 };
 const fruitMature = (key: FruitTreeAsset): FruitTreeFrame => FRUIT_TREE_FRAMES[key][FRUIT_TREE_FRAMES[key].length - 1]!;
-// Escala por árbol: su fase madura mide FRUIT_TREE_DRAW_HEIGHT píxeles de alto.
+// Escala por árbol: su fase madura tiene la misma altura visible que la copa del T1.
 export const FRUIT_TREE_SCALE: Record<FruitTreeAsset, number> = {
-  APPLE_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('APPLE_TREE')[3] - fruitMature('APPLE_TREE')[1]),
-  BANANA_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('BANANA_TREE')[3] - fruitMature('BANANA_TREE')[1]),
-  COCONUT_TREE: FRUIT_TREE_DRAW_HEIGHT / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
+  APPLE_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('APPLE_TREE')[3] - fruitMature('APPLE_TREE')[1]),
+  BANANA_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('BANANA_TREE')[3] - fruitMature('BANANA_TREE')[1]),
+  COCONUT_TREE: FRUIT_TREE_VISIBLE_H / (fruitMature('COCONUT_TREE')[3] - fruitMature('COCONUT_TREE')[1]),
 };
-const fruitWidth = (key: FruitTreeAsset) => (fruitMature(key)[2] - fruitMature(key)[0]) * FRUIT_TREE_SCALE[key];
 
 /** Replace a null URL with a PNG; dimensions and footprints remain independent. */
 export const ASSETS = {
@@ -36,9 +43,9 @@ export const ASSETS = {
   CULTIVOS_2: { url: '/assets/cultivos/cultivos_sheet_2.png', width: 1024 / 3, height: 256 },
   CULTIVOS_3: { url: '/assets/cultivos/cultivos_sheet_3.png', width: 1024 / 3, height: 256 },
   MINI_TREES: { url: '/assets/cultivos/arboles_mini_sheet.png', width: 1024 / 3, height: 256 },
-  APPLE_TREE: { url: '/assets/cultivos/arbol_manzana.png', width: fruitWidth('APPLE_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
-  BANANA_TREE: { url: '/assets/cultivos/arbol_banano_sheet.png', width: fruitWidth('BANANA_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
-  COCONUT_TREE: { url: '/assets/cultivos/arbol_coco_sheet.png', width: fruitWidth('COCONUT_TREE'), height: FRUIT_TREE_DRAW_HEIGHT },
+  APPLE_TREE: { url: '/assets/cultivos/arbol_manzana.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
+  BANANA_TREE: { url: '/assets/cultivos/arbol_banano_sheet.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
+  COCONUT_TREE: { url: '/assets/cultivos/arbol_coco_sheet.png', width: FRUIT_BOX_WIDTH, height: FRUIT_TREE_DRAW_HEIGHT },
   PLOT_WET: { url: null, width: 56, height: 48 },
   STRAWBERRY_GROWN: { url: null, width: 56, height: 48 },
   WHEAT_GROWN: { url: null, width: 56, height: 64 },
