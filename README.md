@@ -107,6 +107,7 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 
 ## Temblor de las minas
 
-- Una mina activa (carrito dentro esperando o carrito lleno) tiembla como un martillo neumático: desplazamientos enteros de hasta 2 px en X e Y, con ciclos rápidos de 0.12 s (X) y 0.15 s (Y) (`MINE_SHAKE_PX`, `MINE_SHAKE_X_MS`, `MINE_SHAKE_Y_MS` en `renderer.ts`).
+- Una mina activa (carrito dentro esperando o carrito lleno) tiembla como un martillo neumático: desplazamientos enteros de hasta 2 px en X e Y, con ciclos de unos 0.26 s (X) y 0.34 s (Y) (`MINE_SHAKE_PX`, `MINE_SHAKE_X_MS`, `MINE_SHAKE_Y_MS` en `renderer.ts`).
+- Cada mina tiene su propia fase y su propio ritmo, derivados de su id. Dos minas activadas en momentos distintos no tiemblan al unísono.
 - La mina inactiva (`idle`) queda en su posición exacta.
 - El balanceo solo cambia el dibujo. La caja, el hitbox y el imán usan las mismas coordenadas de siempre.

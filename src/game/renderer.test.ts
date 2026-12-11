@@ -482,12 +482,12 @@ describe("destellos de cosecha", () => {
 });
 
 describe("balanceo de minas", () => {
-  function mineDrawY(cart: "idle" | "working", time: number) {
+  function mineDrawY(cart: "idle" | "working", time: number, id = "mine1") {
     const renderer = new Renderer();
     const image = { complete: true, naturalWidth: 3 * 100, naturalHeight: 100 } as HTMLImageElement;
     renderer.images.set("MINE_T1", image);
     const state = initialState(0);
-    const mine: Entity = { id: "mine1", asset: "MINE_T1", label: "Mina", x: 300, y: 300, w: ASSETS.MINE_T1.width, h: ASSETS.MINE_T1.height, fw: 80, fh: 40, solid: true, movable: false, cart };
+    const mine: Entity = { id, asset: "MINE_T1", label: "Mina", x: 300, y: 300, w: ASSETS.MINE_T1.width, h: ASSETS.MINE_T1.height, fw: 80, fh: 40, solid: true, movable: false, cart };
     const context = createContext();
     renderer.drawEntity(context, mine, state, time);
     const call = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((args) => args[0] === image);
@@ -509,6 +509,12 @@ describe("balanceo de minas", () => {
       expect(Number.isInteger(v)).toBe(true);
       expect(Math.abs(v)).toBeLessThanOrEqual(2);
     }
+  });
+  it("dos minas activas no se mueven al mismo ritmo", () => {
+    const a = Array.from({ length: 60 }, (_, i) => mineDrawY("working", i * 53, "mina-norte"));
+    const b = Array.from({ length: 60 }, (_, i) => mineDrawY("working", i * 53, "mina-sur"));
+    const differs = a.some((s, i) => s.x !== b[i]!.x || s.y !== b[i]!.y);
+    expect(differs).toBe(true);
   });
   it("el balanceo no cambia la caja de la mina", () => {
     const { mine } = mineDrawY("working", 625);
