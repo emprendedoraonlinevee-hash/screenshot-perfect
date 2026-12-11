@@ -78,8 +78,8 @@ El sistema de alineación de las parcelas está validado con tests y en navegado
 - Las semillas de girasol, olivo, cacao y café no se plantan en parcelas normales: `action` devuelve `Necesitas una maceta` sin consumir la semilla.
 - La maceta es colocable y movible en el Speck. Su imán alinea exclusivamente macetas entre sí mediante `magneticPotSnap`; no modifica `magneticSnap` ni las reglas blindadas de parcelas.
 - `public/assets/cultivos/arboles_mini_sheet.png` contiene las filas de girasol, olivo, cacao y café, cada una con las fases de brote, crecimiento y fruto. `MINI_TREE_FRAMES` recorta los sprites, `MINI_TREE_SCALE` da a cada copa una escala frondosa que sobresale de la maceta y `MINI_TREE_BASE_Y` ancla cada fase al centro de la superficie de tierra.
-- La maceta se dibuja al 90 % dentro de su caja lógica; el punto de siembra del árbol se transforma con ese mismo rectángulo visual para mantener la raíz centrada. Huella e imán usan el tamaño lógico completo, sin cambios.
-- Cada mini árbol tarda 5 minutos en dar fruto. Se puede plantar una sola semilla por maceta; al madurar, se cosecha con E o clic y el mismo árbol vuelve a producir tras otros 5 minutos.
+- La maceta se dibuja al 81 % dentro de su caja lógica; el punto de siembra del árbol se transforma con ese mismo rectángulo visual para mantener la raíz centrada. Huella e imán usan el tamaño lógico completo, sin cambios.
+- La semilla tarda 5 minutos en madurar; desde entonces el árbol produce frutos cada hora. Cada cosecha entrega 3 frutos y cada semilla permite 5 cosechas. Tras la quinta, el árbol se pudre y la maceta queda libre para plantar otra semilla.
 
 ## Estaciones de crafteo
 

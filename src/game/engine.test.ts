@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ZOOM, GameEngine, START_ZOOM, ZOOM_STORAGE_KEY } from './engine';
-import { DEFAULT_AVATAR, addItem, count, entity, initialState, MINI_TREE_GROW_MS, miniTreeStage, sceneEntities } from './model';
+import { DEFAULT_AVATAR, addItem, count, entity, initialState, MINI_TREE_PRODUCTION_MS, MINI_TREE_FRUIT_COUNT, miniTreeStage, sceneEntities } from './model';
 
 function createEngine(selected: ReturnType<typeof initialState>['selected'] = 'hand') {
   const canvas = document.createElement('canvas');
@@ -153,15 +153,17 @@ describe('GameEngine mini-tree pots', () => {
     state.avatar = DEFAULT_AVATAR;
     const pot = entity('pot-ripe', 'WOODEN_POT', 'Maceta', 800, 550, 64, 58.31, 50, 24, true);
     pot.miniTree = 'olive';
+    pot.miniTreeMatureAt = 0;
     pot.miniTreeReadyAt = 0;
+    pot.miniTreeHarvestCount = 0;
     state.entities.push(pot);
     state.player = { x: 832, y: 608.31 };
 
     engine.click(832, 575);
 
-    expect(count(state, 'olive')).toBe(1);
+    expect(count(state, 'olive')).toBe(MINI_TREE_FRUIT_COUNT);
     expect(miniTreeStage(pot, state)).toBe(1);
-    expect(pot.miniTreeReadyAt).toBe(state.clock + MINI_TREE_GROW_MS);
+    expect(pot.miniTreeReadyAt).toBe(state.clock + MINI_TREE_PRODUCTION_MS);
     expect(engine.ghost).toBeNull();
   });
 });

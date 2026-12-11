@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entity } from './model';
-import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, ITEMS, MINI_TREE_GROW_MS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
+import { cropStage, CROP_GROW_MS, COW_CYCLE_MS, COW_EAT_MS, cowEating, startMill, stairTrigger, useStairs, roomViewCenter, UPPER_SPAWN, LOWER_SPAWN, overlaps, FURNACE_MS, INGOT_MS, addFurnaceWood, startCarpentry, startIngot, MINE_FRAME, MINE_WAIT_MS, MINES, PLACEABLE, ITEMS, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, MINI_TREE_FRUIT_COUNT, MINI_TREE_MAX_HARVESTS, MINI_TREE_FRUITS, action, addItem, advanceAfterPlacement, buy, bounds, canEdit, canPlace, completeTutorial, consume, deliverOrder, entity, footprint, initialState, magneticPotSnap, magneticSnap, mapSize, miniTreeStage, movePlayer, normalizeState, ORDER_CAP, ORDER_RESTOCK_MS, orderReady, questProgress, ready, sceneEntities, useFountain, stacks, startRecipe, talk, toggleSelection, travel, TREE_REGROW_MS, updateTime, count, startStationJob } from './model';
 const carpentry=(id:string)=>entity(id,'CARPENTRY','Carpintería',300,400,100,100,80,24,true);
 const furnace=(id:string)=>entity(id,'FURNACE','Horno',300,400,100,100,80,24,true);
 describe('Sunville rules',()=>{
@@ -174,6 +174,9 @@ describe('semillas de mini árboles', () => {
       const pot = entity('pot-mini-tree', 'WOODEN_POT', 'Maceta de Madera', 300, 400, 64, 58.31, 50, 24, true);
       expect(action(s, pot)).toMatch(/Semilla de mini árbol plantada/);
       expect(pot.miniTree).toBe(tree);
+      expect(pot.miniTreeMatureAt).toBe(MINI_TREE_GROW_MS);
+      expect(pot.miniTreeReadyAt).toBe(MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS);
+      expect(pot.miniTreeHarvestCount).toBe(0);
       expect(count(s, seed)).toBe(0);
       expect(miniTreeStage(pot, s)).toBe(0);
       addItem(s, seed, 1);
@@ -183,11 +186,57 @@ describe('semillas de mini árboles', () => {
       updateTime(s, MINI_TREE_GROW_MS / 2);
       expect(miniTreeStage(pot, s)).toBe(1);
       updateTime(s, MINI_TREE_GROW_MS);
+      expect(miniTreeStage(pot, s)).toBe(1);
+      updateTime(s, MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS - 1);
+      expect(miniTreeStage(pot, s)).toBe(1);
+      updateTime(s, MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS);
       expect(miniTreeStage(pot, s)).toBe(2);
       expect(action(s, pot)).toMatch(/¡Has cosechado/);
-      expect(count(s, MINI_TREE_FRUITS[tree])).toBe(1);
+      expect(count(s, MINI_TREE_FRUITS[tree])).toBe(MINI_TREE_FRUIT_COUNT);
+      expect(pot.miniTreeHarvestCount).toBe(1);
+      expect(pot.miniTreeReadyAt).toBe(s.clock + MINI_TREE_PRODUCTION_MS);
       expect(miniTreeStage(pot, s)).toBe(1);
     });
+  it('pudre el árbol tras cinco cosechas y permite volver a sembrar en la misma maceta', () => {
+    const s = initialState(0);
+    const pot = entity('pot-wear', 'WOODEN_POT', 'Maceta', 300, 400, 64, 58.31, 50, 24, true);
+    addItem(s, 'coffee_seed', 1); s.selected = 'coffee_seed';
+    action(s, pot);
+    for (let harvest = 1; harvest <= MINI_TREE_MAX_HARVESTS; harvest++) {
+      updateTime(s, pot.miniTreeReadyAt!);
+      expect(miniTreeStage(pot, s)).toBe(2);
+      action(s, pot);
+      expect(count(s, 'coffee')).toBe(harvest * MINI_TREE_FRUIT_COUNT);
+      if (harvest < MINI_TREE_MAX_HARVESTS) {
+        expect(pot.miniTree).toBe('coffee');
+        expect(pot.miniTreeHarvestCount).toBe(harvest);
+      }
+    }
+    expect(pot.miniTree).toBeUndefined();
+    expect(pot.miniTreeMatureAt).toBeUndefined();
+    expect(pot.miniTreeReadyAt).toBeUndefined();
+    addItem(s, 'olive_seed', 1); s.selected = 'olive_seed';
+    expect(action(s, pot)).toMatch(/Semilla de mini árbol plantada/);
+    expect(pot.miniTree).toBe('olive');
+    expect(pot.miniTreeHarvestCount).toBe(0);
+  });
+  it('mantiene la producción y el contador independientes por maceta', () => {
+    const s = initialState(0);
+    const first = entity('pot-first', 'WOODEN_POT', 'Maceta', 300, 400, 64, 58.31, 50, 24, true);
+    const second = entity('pot-second', 'WOODEN_POT', 'Maceta', 400, 400, 64, 58.31, 50, 24, true);
+    addItem(s, 'sunflower_seed', 1); s.selected = 'sunflower_seed'; action(s, first);
+    updateTime(s, 1000);
+    addItem(s, 'cacao_seed', 1); s.selected = 'cacao_seed'; action(s, second);
+    expect(first.miniTreeReadyAt).toBe(MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS);
+    expect(second.miniTreeReadyAt).toBe(MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS + 1000);
+    updateTime(s, first.miniTreeReadyAt!);
+    action(s, first);
+    expect(first.miniTreeHarvestCount).toBe(1);
+    expect(second.miniTreeHarvestCount).toBe(0);
+    expect(second.miniTreeReadyAt).toBeGreaterThan(s.clock);
+    expect(count(s, 'sunflower')).toBe(MINI_TREE_FRUIT_COUNT);
+    expect(count(s, 'cacao')).toBe(0);
+  });
   it('registra la maceta como objeto colocable', () => {
     expect(PLACEABLE.wooden_pot).toBe('WOODEN_POT');
   });

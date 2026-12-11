@@ -134,7 +134,8 @@ export class Renderer {
               const scale=MINI_TREE_SCALE[e.miniTree];const [sx,sy,sx1,sy1]=frame;const dw=(sx1-sx)*scale,dh=(sy1-sy)*scale;
               const rootX=potX+(WOODEN_POT_SOIL_CENTER.x-x0)*potW/(x1-x0),rootY=potY+(WOODEN_POT_SOIL_CENTER.y-y0)*potH/(y1-y0);
               c.drawImage(treeImage,sx,sy,sx1-sx,sy1-sy,rootX-dw/2,rootY-(baseY-sy)*scale,dw,dh);
-              this.timer(c,e,stage===2?'¡Frutos!':formatTime((e.miniTreeReadyAt??s.clock)-s.clock),rootX,rootY-(baseY-sy)*scale-12,C.cream);
+              const nextStageAt=stage===2?s.clock:e.miniTreeMatureAt!==undefined&&s.clock<e.miniTreeMatureAt?e.miniTreeMatureAt:e.miniTreeReadyAt??s.clock;
+              this.timer(c,e,stage===2?'¡Frutos!':formatTime(nextStageAt-s.clock),rootX,rootY-(baseY-sy)*scale-12,C.cream);
             }
           }
         }

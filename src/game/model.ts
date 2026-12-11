@@ -52,7 +52,7 @@ export const DEFAULT_AVATAR: Avatar = {
   gender: 'boy', skinColor: 'default', outfitStyle: 'overalls', outfitColor: '#d88b3b',
   hairStyle: 'short', hairColor: '#55382b',
 };
-export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; miniTree?: MiniTreeType; miniTreeReadyAt?: number; miniTreeHarvestedAt?: number; stationJob?: Item; stationAt?: number; furnaceUntil?: number; furnaceWood?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
+export interface Entity { id: string; asset: AssetKey; label: string; x: number; y: number; w: number; h: number; fw: number; fh: number; solid: boolean; movable: boolean; crop?: Crop; miniTree?: MiniTreeType; miniTreeMatureAt?: number; miniTreeReadyAt?: number; miniTreeHarvestCount?: number; miniTreeHarvestedAt?: number; stationJob?: Item; stationAt?: number; furnaceUntil?: number; furnaceWood?: number; watered?: boolean; readyAt?: number; hits?: number; removed?: boolean; stumpUntil?: number; cart?: MineCart; cartAt?: number; chickens?: number; eggs?: number; fedUntil?: number; eggAt?: number; milk?: number; milkDone?: boolean }
 /** Jugador remoto de la plaza. Solo lectura en el cliente; se preparará para WebSockets. */
 export interface RemotePlayer { id: string; name: string; x: number; y: number; avatar: Avatar }
 export interface OrderTemplate { npc: string; text: string; items: [Item, number][]; gold: number; xp: number }
@@ -215,13 +215,17 @@ export function cropStage(e: Entity, s: GameState): 0 | 1 | 2 {
   return progress < 0.5 ? 0 : 1;
 }
 export const MINI_TREE_GROW_MS = 300000;
-/** Fase del mini árbol: brote, árbol crecido y árbol con fruto; tras cosechar, vuelve a crecer el fruto. */
+export const MINI_TREE_PRODUCTION_MS = 3600000;
+export const MINI_TREE_FRUIT_COUNT = 3;
+export const MINI_TREE_MAX_HARVESTS = 5;
+/** Fase: brote y árbol crecido durante su crecimiento; luego permanece crecido una hora produciendo fruto. */
 export function miniTreeStage(e: Entity, s: GameState): 0 | 1 | 2 {
-  if(!e.miniTree)return 0;
-  const readyAt=e.miniTreeReadyAt??Infinity;
-  if(readyAt<=s.clock)return 2;
-  if(e.miniTreeHarvestedAt!==undefined||readyAt-s.clock<=MINI_TREE_GROW_MS/2)return 1;
-  return 0;
+  if (!e.miniTree) return 0;
+  const readyAt = e.miniTreeReadyAt ?? Infinity;
+  if (readyAt <= s.clock) return 2;
+  const matureAt = e.miniTreeMatureAt ?? (e.miniTreeHarvestedAt !== undefined ? s.clock : readyAt);
+  if (s.clock >= matureAt) return 1;
+  return s.clock >= matureAt - MINI_TREE_GROW_MS / 2 ? 1 : 0;
 }
 /** Vaca: cada alimentación inicia un ciclo de 1 h: 50 min comiendo y 10 min de descanso de pie. */
 export const COW_CYCLE_MS = 3600000;
@@ -304,17 +308,33 @@ export function action(s: GameState, e: Entity): string {
   }
   if(e.asset==='WOODEN_POT') {
     if(e.miniTree&&miniTreeStage(e,s)===2) {
-      const fruit=MINI_TREE_FRUITS[e.miniTree];addItem(s,fruit,1);e.miniTreeReadyAt=s.clock+MINI_TREE_GROW_MS;e.miniTreeHarvestedAt=s.clock;
-      return `¡Has cosechado ${ITEMS[fruit].name.toLowerCase()}! Volverá a dar frutos en ${formatTime(MINI_TREE_GROW_MS)}.`;
+      const fruit=MINI_TREE_FRUITS[e.miniTree];
+      addItem(s,fruit,MINI_TREE_FRUIT_COUNT);
+      e.miniTreeHarvestCount=(e.miniTreeHarvestCount??0)+1;
+      if(e.miniTreeHarvestCount>=MINI_TREE_MAX_HARVESTS) {
+        delete e.miniTree;delete e.miniTreeMatureAt;delete e.miniTreeReadyAt;delete e.miniTreeHarvestCount;delete e.miniTreeHarvestedAt;
+        return `¡Has cosechado ${MINI_TREE_FRUIT_COUNT} ${ITEMS[fruit].name.toLowerCase()}! El mini árbol se pudrió y la maceta quedó vacía.`;
+      }
+      e.miniTreeReadyAt=s.clock+MINI_TREE_PRODUCTION_MS;
+      return `¡Has cosechado ${MINI_TREE_FRUIT_COUNT} ${ITEMS[fruit].name.toLowerCase()}! Producirá más en ${formatTime(MINI_TREE_PRODUCTION_MS)}.`;
     }
     const miniTree=tool?MINI_TREE_SEEDS[tool]:undefined;
     if(miniTree) {
       if(e.miniTree)return 'Esta maceta ya tiene un mini árbol.';
       if(!tool||!consume(s,tool))return 'No tienes esa semilla.';
-      e.miniTree=miniTree;e.miniTreeReadyAt=s.clock+MINI_TREE_GROW_MS;delete e.miniTreeHarvestedAt;
+      e.miniTree=miniTree;
+      e.miniTreeMatureAt=s.clock+MINI_TREE_GROW_MS;
+      e.miniTreeReadyAt=e.miniTreeMatureAt+MINI_TREE_PRODUCTION_MS;
+      e.miniTreeHarvestCount=0;
+      delete e.miniTreeHarvestedAt;
       return 'Semilla de mini árbol plantada. Crecerá con el tiempo.';
     }
-    if(e.miniTree)return `El mini árbol está creciendo. Listo en ${formatTime((e.miniTreeReadyAt??s.clock)-s.clock)}.`;
+    if(e.miniTree) {
+      const matureAt=e.miniTreeMatureAt??e.miniTreeReadyAt??s.clock;
+      return s.clock<matureAt
+        ? `El mini árbol está creciendo. Madurará en ${formatTime(matureAt-s.clock)}.`
+        : `El mini árbol está produciendo frutos. Listo en ${formatTime((e.miniTreeReadyAt??s.clock)-s.clock)}.`;
+    }
     return 'La maceta está vacía. Equipa una semilla de mini árbol.';
   }
   if(e.asset==='TREE'&&(tool==='axe'||tool==='iron_axe')) {
@@ -503,6 +523,23 @@ export function normalizeState(raw: unknown, now = Date.now()): GameState | null
     }
     if (legacyFurnace.furnaceUntil === undefined && legacy.furnaceUntil !== undefined) legacyFurnace.furnaceUntil = legacy.furnaceUntil;
     if (legacyFurnace.furnaceWood === undefined && legacy.furnaceWood !== undefined) legacyFurnace.furnaceWood = legacy.furnaceWood;
+  }
+  for (const e of s.entities) if (e.asset === 'WOODEN_POT' && e.miniTree) {
+    if (e.miniTreeHarvestCount === undefined) e.miniTreeHarvestCount = e.miniTreeHarvestedAt !== undefined ? 1 : 0;
+    if (e.miniTreeMatureAt === undefined) {
+      if (e.miniTreeHarvestedAt !== undefined) {
+        e.miniTreeMatureAt = now;
+        e.miniTreeReadyAt = now + MINI_TREE_PRODUCTION_MS;
+      } else if (e.miniTreeReadyAt !== undefined && e.miniTreeReadyAt <= now) {
+        e.miniTreeMatureAt = now - MINI_TREE_GROW_MS;
+      } else if (e.miniTreeReadyAt !== undefined) {
+        e.miniTreeMatureAt = e.miniTreeReadyAt;
+        e.miniTreeReadyAt += MINI_TREE_PRODUCTION_MS;
+      } else {
+        e.miniTreeMatureAt = now;
+        e.miniTreeReadyAt = now + MINI_TREE_PRODUCTION_MS;
+      }
+    }
   }
   delete legacy.carpentryAt;
   delete legacy.carpentryJob;

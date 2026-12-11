@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ASSETS, CROP_BASE_Y, CROP_BASE_Y_2, CROP_BASE_Y_3, CROP_DRAW_OFFSET_Y, CROP_FRAMES, CROP_FRAMES_2, CROP_FRAMES_3, CROP_ROW, CROP_SCALE, CROP_SCALE_2, CROP_SCALE_3, CROP_STRAWBERRY_HARVEST_SCALE, CROP_SUGAR_CANE_SCALE, MINI_TREE_BASE_Y, MINI_TREE_FRAMES, MINI_TREE_SCALE, WOODEN_POT_DRAW_SCALE, WOODEN_POT_FRAME, WOODEN_POT_SOIL_CENTER, PLOT_DRAW_SCALE, PLOT_FRAME_PX } from "../config/assets";
-import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, sceneEntities } from "./model";
+import { DEFAULT_AVATAR, entity, initialState, MINI_TREE_GROW_MS, MINI_TREE_PRODUCTION_MS, sceneEntities } from "./model";
 import { plotArtRect, plotsInDrawOrder, Renderer } from "./renderer";
 
 function createContext() {
@@ -372,7 +372,8 @@ describe("Mini tree pot visuals", () => {
     for (const [tree, row] of [["sunflower", 0], ["olive", 1], ["cacao", 2], ["coffee", 3]] as const) {
       for (const stage of [0, 1, 2] as const) {
         pot.miniTree = tree;
-        pot.miniTreeReadyAt = stage === 0 ? MINI_TREE_GROW_MS : stage === 1 ? MINI_TREE_GROW_MS / 4 : 0;
+        pot.miniTreeMatureAt = stage === 0 ? MINI_TREE_GROW_MS : 0;
+        pot.miniTreeReadyAt = stage === 0 ? MINI_TREE_GROW_MS + MINI_TREE_PRODUCTION_MS : stage === 1 ? MINI_TREE_PRODUCTION_MS : 0;
         const context = createContext();
 
         renderer.drawEntity(context, pot, state, 0);
@@ -380,7 +381,7 @@ describe("Mini tree pot visuals", () => {
         const calls = (context.drawImage as unknown as { mock: { calls: unknown[][] } }).mock.calls;
         expect(calls[0]).toEqual([potImage, ...WOODEN_POT_FRAME.slice(0, 2), potX1 - potX0, potY1 - potY0, potX, potY, potW, potH]);
         expect((potX+potW/2)).toBeCloseTo(pot.x+pot.w/2,5);
-        expect(potW).toBeCloseTo(pot.w*0.9,5);
+        expect(potW).toBeCloseTo(pot.w*WOODEN_POT_DRAW_SCALE,5);
         const call = calls.find((args) => args[0] === sheet);
         if (!call) throw new Error(`Mini tree ${tree} stage ${stage} was not drawn`);
         const [, sx, sy, sw, sh, dx, dy, dw, dh] = call as number[];

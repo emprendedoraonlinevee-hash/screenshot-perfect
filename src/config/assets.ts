@@ -135,7 +135,7 @@ export const MINI_TREE_ROW = {
 export const WOODEN_POT_FRAME = [418, 141, 958, 633] as const;
 export const WOODEN_POT_SOIL_CENTER = { x: 689, y: 322 };
 /** Visual scale only; placement footprint and magnetic spacing stay based on the full logical pot size. */
-export const WOODEN_POT_DRAW_SCALE = 0.9;
+export const WOODEN_POT_DRAW_SCALE = 0.81;
 // Fila de la hoja para cada cultivo sembrado.
 export const CROP_ROW: Record<string, number> = {
   strawberry: 0, carrot: 1, wheat: 2, corn: 3,
